@@ -33,38 +33,99 @@ export function WaitingRoomZone({ weather, restore, bakeryOpen }: ZoneArtProps) 
       <Tree x={1490} y={646} scale={1.0} blossom swayDelay={0.4} />
       <Bush x={252} y={668} scale={0.9} flowers />
       <Bush x={1360} y={672} scale={0.85} />
-      <rect x="-40" y="660" width="1680" height="280" fill={C.hillNear} />
-      <rect x="-40" y="660" width="1680" height="280" fill="url(#hillShade)" />
+      <rect x="-40" y="660" width="1680" height="280" fill="url(#meadowGrad)" />
+      <rect x="-40" y="660" width="1680" height="280" fill="url(#grassSpeckle)" opacity="0.6" />
       <path d="M 560 900 C 640 800, 720 740, 800 700 L 880 700 C 820 760, 780 830, 760 900 Z" fill={C.path} opacity="0.85" />
 
-      {/* The building's exterior, flat-on behind the cutaway */}
-      <g transform="translate(470 250) scale(0.66)">
-        <ellipse cx="200" cy="306" rx="290" ry="16" fill={ink(0.16)} />
-        <path d="M -30 -20 L 430 -20 L 430 300 L -30 300 Z" fill="#E7DCC7" />
-        <path d="M -30 -20 L 430 -20 L 430 300 L -30 300 Z" fill="url(#weatherboard)" opacity="0.7" />
-        <path d="M -55 -20 L 200 -92 L 455 -20 L 455 -2 L 200 -72 L -55 -2 Z" fill={C.roof} />
-        <path d="M -55 -20 L 200 -92 L 455 -20 L 455 -2 L 200 -72 L -55 -2 Z" fill="url(#roofTiles)" />
-        <path d="M -55 -20 L 200 -92 L 200 -72 L -55 -2 Z" fill={ink(0.16)} />
+      {/* The building itself behind the cutaway: tiled roof with eaves and
+          gutter, weatherboarded upper storey, dormers, ivy, chimney smoke.
+          The interior below is its ground floor, opened up. */}
+      <g transform="translate(398 92) scale(0.82)">
+        <ellipse cx="490" cy="486" rx="540" ry="20" fill={ink(0.16)} />
+        {/* Upper walls */}
+        <rect x="0" y="120" width="980" height="360" fill="#5E7A5C" />
+        <rect x="0" y="120" width="980" height="360" fill="url(#weatherboard)" opacity="0.75" />
+        <rect x="0" y="120" width="980" height="360" fill="url(#wallGrad)" />
+        <rect x="0" y="120" width="980" height="26" fill={ink(0.20)} />
+        {/* Corner boards and a string course */}
+        <rect x="0" y="120" width="16" height="360" fill={C.cream} opacity="0.75" />
+        <rect x="964" y="120" width="16" height="360" fill={C.cream} opacity="0.75" />
+        <rect x="0" y="300" width="980" height="12" fill={C.cream} opacity="0.55" />
+        {/* Roof: two tiled slopes, ridge, eaves, gutter with downpipe */}
+        <path d="M -46 126 L 490 -6 L 1026 126 L 1026 146 L 490 16 L -46 146 Z" fill="url(#roofGrad)" />
+        <path d="M -46 126 L 490 -6 L 1026 126 L 1026 146 L 490 16 L -46 146 Z" fill="url(#roofTiles)" />
+        <path d="M -46 126 L 490 -6 L 490 16 L -46 146 Z" fill={ink(0.18)} />
+        <path d="M 490 -6 L 1026 126 L 1026 146 L 490 16 Z" fill="rgba(255,240,210,0.08)" />
+        <rect x="452" y="-14" width="76" height="12" rx="6" fill={C.roofDeep} />
+        <rect x="-52" y="142" width="1084" height="11" rx="5" fill={C.roofDeep} />
+        <rect x="986" y="150" width="10" height="330" fill={C.roof} opacity="0.85" />
+        {/* Dormers poking through the roof slope */}
+        {[210, 700].map((dx, i) => (
+          <g key={i} transform={`translate(${dx} 66)`}>
+            <rect x="-38" y="0" width="76" height="72" fill="#667F62" />
+            <rect x="-38" y="0" width="76" height="72" fill="url(#weatherboard)" opacity="0.7" />
+            <path d="M -48 2 L 0 -34 L 48 2 L 48 12 L 0 -22 L -48 12 Z" fill="url(#roofGrad)" />
+            <path d="M -48 2 L 0 -34 L 48 2 L 48 12 L 0 -22 L -48 12 Z" fill="url(#roofTiles)" />
+            <rect x="-24" y="12" width="48" height="52" rx="3" fill={C.paper} />
+            <rect x="-19" y="17" width="38" height="42" fill={lit ? 'url(#glassWarmGradient)' : 'url(#glassGradient)'} />
+            <line x1="0" y1="17" x2="0" y2="59" stroke={C.paper} strokeWidth="3.4" />
+            <line x1="-19" y1="38" x2="19" y2="38" stroke={C.paper} strokeWidth="3.4" />
+            <path d="M -19 17 h 9 q -2 21 0 42 h -9 Z M 19 17 h -9 q 2 21 0 42 h 9 Z" fill={C.brick} opacity="0.5" />
+          </g>
+        ))}
+        {/* Upper windows, curtained, warm when the stove is lit */}
+        {[120, 420, 560, 852].map((wx, i) => (
+          <g key={i} transform={`translate(${wx} 196)`}>
+            <rect x="-36" y="-4" width="72" height="92" rx="3" fill={C.paper} />
+            <rect x="-30" y="2" width="60" height="80" fill={lit ? 'url(#glassWarmGradient)' : 'url(#glassGradient)'} className={lit ? 'anim-flicker' : undefined} style={{ animationDelay: `${i * 1.9}s` }} />
+            <path d="M -30 2 h 13 q -3 40 0 80 h -13 Z M 30 2 h -13 q 3 40 0 80 h 13 Z" fill={C.brick} opacity="0.55" />
+            <line x1="0" y1="2" x2="0" y2="82" stroke={C.paper} strokeWidth="4" />
+            <line x1="-30" y1="42" x2="30" y2="42" stroke={C.paper} strokeWidth="4" />
+            <rect x="-42" y="88" width="84" height="8" rx="3" fill={C.stone} />
+            {/* Flower box */}
+            <rect x="-34" y="96" width="68" height="13" rx="3" fill={C.woodDeep} />
+            <circle cx="-20" cy="94" r="6" fill={C.hedge} /><circle cx="0" cy="92" r="7" fill={C.leaf} />
+            <circle cx="20" cy="94" r="6" fill={C.hedge} />
+            <circle cx="-12" cy="90" r="3" fill={C.blossom} /><circle cx="12" cy="89" r="3" fill={C.cream} />
+          </g>
+        ))}
+        {/* Ivy climbing the left corner */}
+        <g fill={C.hedge} opacity="0.85">
+          <circle cx="26" cy="430" r="34" /><circle cx="58" cy="396" r="28" />
+          <circle cx="30" cy="356" r="24" /><circle cx="66" cy="330" r="19" />
+          <circle cx="40" cy="292" r="16" />
+        </g>
+        <g fill={C.leafLight} opacity="0.65">
+          <circle cx="44" cy="404" r="9" /><circle cx="52" cy="348" r="7" /><circle cx="34" cy="310" r="6" />
+        </g>
         {/* Chimney */}
-        <rect x="330" y="-96" width="36" height="56" fill={C.brickDeep} />
-        <rect x="330" y="-96" width="36" height="56" fill="url(#brickPattern)" />
-        <rect x="324" y="-104" width="48" height="10" rx="2" fill={C.stone} />
-        {/* Window */}
-        <rect x="150" y="80" width="100" height="84" rx="3" fill={C.paper} />
-        <rect x="158" y="88" width="84" height="68" rx="2" fill={lit ? 'url(#glassWarmGradient)' : 'url(#glassGradient)'} />
-        <line x1="200" y1="88" x2="200" y2="156" stroke={C.paper} strokeWidth="4" />
-        <line x1="158" y1="122" x2="242" y2="122" stroke={C.paper} strokeWidth="4" />
+        <rect x="776" y="-58" width="52" height="158" fill={C.brickDeep} />
+        <rect x="776" y="-58" width="52" height="158" fill="url(#brickPattern)" />
+        <rect x="766" y="-70" width="72" height="14" rx="3" fill={C.stone} />
+        <rect x="786" y="-88" width="14" height="20" rx="3" fill={C.brick} />
+        <rect x="806" y="-88" width="14" height="20" rx="3" fill={C.brick} />
       </g>
-      {lit && <SteamPuffs x={800} y={172} scale={1.1} tone="smoke" />}
+      {lit && <SteamPuffs x={1056} y={18} scale={1.25} tone="smoke" />}
+      {/* Hedge and fence tying the building to the ground */}
+      <Bush x={330} y={700} scale={1.0} flowers />
+      <Bush x={1280} y={704} scale={0.95} />
+      <path d="M 120 712 Q 400 692 700 706 M 920 706 Q 1220 692 1500 712" fill="none" stroke={C.hedgerow} strokeWidth="10" strokeLinecap="round" opacity="0.5" />
 
       {/* Interior, drawn as a paper cutaway in front of the building */}
       <g transform="translate(300 400)">
-        {/* Floor: warm boards in perspective */}
-        <path d="M -20 300 L 640 300 L 612 344 L 8 344 Z" fill={C.woodWarm} />
-        <path d="M -20 300 L 640 300 L 612 344 L 8 344 Z" fill="url(#woodPlanks)" opacity="0.55" />
-        <g stroke={ink(0.14)} strokeWidth="2">
-          <path d="M -12 314 L 632 314 M -4 328 L 622 328" />
+        {/* Floor: warm boards raking toward the viewer in perspective */}
+        <path d="M -150 290 L 742 296 L 700 356 L -104 356 Z" fill={C.woodWarm} />
+        <path d="M -150 290 L 742 296 L 700 356 L -104 356 Z" fill="url(#woodPlanks)" opacity="0.5" />
+        <g stroke={ink(0.16)} strokeWidth="2">
+          <path d="M -138 306 L 730 311 M -124 322 L 718 326 M -112 339 L 708 342" />
+          {Array.from({ length: 11 }, (_, i) => (
+            <line key={i} x1={-110 + i * 82} y1={294 + (i % 2)} x2={-150 + i * 88} y2="356" />
+          ))}
         </g>
+        <path d="M -150 290 L 742 296 L 700 356 L -104 356 Z" fill="url(#hillShade)" />
+        {/* Lamplight and stove-light pooling on the boards */}
+        <ellipse cx="330" cy="326" rx="190" ry="20" fill={C.glassWarm} opacity={lit ? 0.30 : 0.10} />
+        <ellipse cx="6" cy="322" rx="110" ry="16" fill={C.flame} opacity={lit ? 0.26 : 0} className="anim-glow" />
         {/* Rug: border, field, diamond motif */}
         <g transform="translate(310 322)">
           <path d="M -210 -14 L 210 -14 L 196 16 L -196 16 Z" fill={C.brick} opacity="0.88" />
@@ -76,7 +137,7 @@ export function WaitingRoomZone({ weather, restore, bakeryOpen }: ZoneArtProps) 
         </g>
 
         {/* Back wall: sprigged wallpaper over the picture rail */}
-        <rect x="-20" y="40" width="660" height="260" fill={lit ? '#F3E7CE' : C.paperDeep} />
+        <rect x="-20" y="40" width="660" height="260" fill={lit ? '#EFDDBB' : '#E4D6B8'} />
         <rect x="-20" y="40" width="660" height="172" fill="url(#wallpaper)" />
         <rect x="-20" y="40" width="660" height="14" fill={C.paperEdge} />
         <rect x="-20" y="54" width="660" height="4" fill={ink(0.10)} />
@@ -87,7 +148,7 @@ export function WaitingRoomZone({ weather, restore, bakeryOpen }: ZoneArtProps) 
         <rect x="-20" y="292" width="660" height="8" fill={ink(0.14)} />
 
         {/* Left wall, in shade, with a framed print */}
-        <path d="M -20 40 L -150 -10 L -150 290 L -20 300 Z" fill="#E0D4BC" />
+        <path d="M -20 40 L -150 -10 L -150 290 L -20 300 Z" fill="#D8C8A8" />
         <path d="M -20 40 L -150 -10 L -150 290 L -20 300 Z" fill="url(#wallpaper)" opacity="0.7" />
         <path d="M -150 290 L -124 300 L 10 344 L -20 300 Z" fill="#CDBF9F" />
         <g transform="translate(-96 108) skewY(6)">
@@ -99,8 +160,38 @@ export function WaitingRoomZone({ weather, restore, bakeryOpen }: ZoneArtProps) 
         </g>
 
         {/* Right wall sliver, catching the light */}
-        <path d="M 640 40 L 742 -6 L 742 296 L 640 300 Z" fill="#EFE3CB" />
+        <path d="M 640 40 L 742 -6 L 742 296 L 640 300 Z" fill="#E9DCBE" />
         <path d="M 640 40 L 742 -6 L 742 296 L 640 300 Z" fill="url(#wallpaper)" opacity="0.55" />
+        <path d="M 640 40 L 742 -6 L 742 296 L 640 300 Z" fill="url(#wallGrad)" />
+
+        {/* Ceiling: plaster between dark beams, sloping to the side walls */}
+        <path d="M -150 -10 L -20 40 L 640 40 L 742 -6 L 742 -26 L 640 16 L -20 16 L -150 -30 Z" fill="#EFE3C8" />
+        <g fill={C.woodDeep}>
+          <path d="M 60 18 L 84 18 L 96 42 L 72 42 Z" />
+          <path d="M 300 16 L 324 16 L 330 42 L 306 42 Z" />
+          <path d="M 540 16 L 564 16 L 556 42 L 532 42 Z" />
+        </g>
+        <rect x="-20" y="38" width="660" height="7" fill={ink(0.16)} />
+        {/* Skirting boards and picture rail */}
+        <rect x="-20" y="290" width="660" height="10" fill={C.stationGreenDeep} opacity="0.8" />
+        <rect x="-20" y="66" width="660" height="4" fill={C.woodDeep} opacity="0.55" />
+        {/* Roof cap over the cutaway: tiled slopes, fascia, scalloped
+            valance — the dollhouse edge finished like a real eave */}
+        <g>
+          <path d="M -186 -16 L 296 -104 L 778 -12 L 778 8 L 296 -80 L -186 4 Z" fill="url(#roofGrad)" />
+          <path d="M -186 -16 L 296 -104 L 778 -12 L 778 8 L 296 -80 L -186 4 Z" fill="url(#roofTiles)" />
+          <path d="M -186 -16 L 296 -104 L 296 -80 L -186 4 Z" fill={ink(0.20)} />
+          <path d="M 296 -104 L 778 -12 L 778 8 L 296 -80 Z" fill="rgba(255,240,210,0.09)" />
+          <rect x="262" y="-112" width="68" height="11" rx="5.5" fill={C.roofDeep} />
+          <path d="M -186 4 L 296 -80 L 778 8 L 778 22 L 296 -64 L -186 18 Z" fill={C.stationGreenDeep} />
+          {Array.from({ length: 24 }, (_, i) => {
+            const t = i / 23;
+            const vx = -170 + t * 932;
+            const vy = t < 0.52 ? 12 - t * 150 : -66 + (t - 0.52) * 162;
+            return <circle key={i} cx={vx} cy={vy + 5} r="7" fill={C.stationGreenDeep} />;
+          })}
+          <path d="M -186 18 L 296 -64 L 778 22" fill="none" stroke={C.cream} strokeWidth="2.4" opacity="0.5" />
+        </g>
 
         {/* Window with light, curtains and a plant */}
         <g transform="translate(60 80)">
@@ -114,6 +205,27 @@ export function WaitingRoomZone({ weather, restore, bakeryOpen }: ZoneArtProps) 
           <rect x="31" y="74" width="5" height="16" fill={C.woodDeep} />
           <line x1="70" y1="10" x2="70" y2="110" stroke={C.paper} strokeWidth="5" />
           <line x1="10" y1="60" x2="130" y2="60" stroke={C.paper} strokeWidth="5" />
+          {/* Weather on the glass */}
+          {weather === 'drizzle' && (
+            <g stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" opacity="0.65">
+              {[26, 48, 84, 108, 122].map((rx, i) => (
+                <path key={i} d={`M ${rx} ${16 + (i % 3) * 12} q -2 16 1 30`} fill="none" />
+              ))}
+              <circle cx="38" cy="88" r="2" fill="#FFFFFF" stroke="none" />
+              <circle cx="96" cy="76" r="2" fill="#FFFFFF" stroke="none" />
+            </g>
+          )}
+          {weather === 'frost' && (
+            <g fill="#FFFFFF" opacity="0.55">
+              <path d="M 10 110 L 10 78 Q 34 92 44 110 Z" />
+              <path d="M 130 110 L 130 74 Q 104 90 96 110 Z" />
+              <path d="M 10 10 L 44 10 Q 24 22 10 34 Z" />
+              <path d="M 130 10 L 98 10 Q 118 24 130 36 Z" />
+            </g>
+          )}
+          {(weather === 'clear' || weather === 'wind') && (
+            <path d="M 22 104 L 58 14 L 76 14 L 42 104 Z" fill="#FFFFFF" opacity="0.20" />
+          )}
           {/* Curtains, tied back */}
           <path d="M 10 10 h 24 q -8 50 2 100 h -26 Z" fill={C.brick} opacity="0.88" />
           <path d="M 130 10 h -24 q 8 50 -2 100 h 26 Z" fill={C.brick} opacity="0.88" />
@@ -424,6 +536,8 @@ export function WaitingRoomZone({ weather, restore, bakeryOpen }: ZoneArtProps) 
             </text>
           </g>
         )}
+        {/* Warm interior grade over the whole room */}
+        <path d="M -186 -16 L 296 -104 L 778 -12 L 742 296 L 700 356 L -104 356 L -150 290 Z" fill="url(#roomGlow)" pointerEvents="none" />
       </g>
 
       <Tuft x={180} y={838} scale={1.4} colour={C.hedge} />

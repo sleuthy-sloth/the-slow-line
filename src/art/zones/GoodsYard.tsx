@@ -53,7 +53,7 @@ export function GoodsYardZone({ weather, restore, bookstallOpen }: ZoneArtProps)
 
       {/* Ridge and viaduct, so this zone reads as the far end of the line */}
       <path d={hillPath(-60, 540, 820, 185, 0.9)} fill={C.hillMid} opacity="0.95" />
-      <path d={hillPath(-60, 540, 820, 185, 0.9)} fill="url(#hillShade)" />
+      <path d={hillPath(-60, 540, 820, 185, 0.9)} fill="url(#grassSpeckle)" opacity="0.6" />
       <path d={hillPath(880, 540, 800, 155, 2.2)} fill={C.hillMid} opacity="0.9" />
       <path d={hillPath(880, 540, 800, 155, 2.2)} fill="url(#hillShade)" />
       <g transform="translate(96 372)">
@@ -110,11 +110,24 @@ export function GoodsYardZone({ weather, restore, bookstallOpen }: ZoneArtProps)
       {/* Goods shed, open to the track */}
       <g transform="translate(360 430)">
         <ellipse cx="310" cy="282" rx="345" ry="14" fill={ink(0.16)} />
-        {/* Back wall: weatherboard in warm shade */}
-        <rect x="0" y="0" width="620" height="272" fill="#DCCFB6" />
+        {/* Back wall: weatherboard in warm shade, deep under the roof */}
+        <rect x="0" y="0" width="620" height="272" fill="#D8C6A4" />
         <rect x="0" y="0" width="620" height="272" fill="url(#weatherboard)" />
-        <rect x="0" y="0" width="620" height="272" fill="url(#hillShade)" />
-        <rect x="0" y="0" width="180" height="272" fill={ink(0.07)} />
+        <rect x="0" y="0" width="620" height="272" fill="url(#woodPlanks)" opacity="0.35" />
+        <rect x="0" y="0" width="620" height="272" fill="url(#shedShade)" />
+        <rect x="0" y="0" width="200" height="272" fill={ink(0.10)} />
+        <rect x="430" y="0" width="190" height="272" fill="rgba(255,233,190,0.10)" />
+        {/* Vertical battens and rust weep streaks under the eaves */}
+        <g opacity="0.5">
+          {Array.from({ length: 9 }, (_, i) => (
+            <rect key={i} x={36 + i * 72} y="0" width="7" height="272" fill={ink(0.10)} />
+          ))}
+          {[90, 250, 470, 580].map((rx, i) => (
+            <path key={i} d={`M ${rx} 6 q 3 44 -1 88 q -4 -44 1 -88 Z`} fill={C.brickDeep} opacity="0.16" />
+          ))}
+        </g>
+        {/* Interior floor shadow where wall meets dock */}
+        <rect x="0" y="246" width="620" height="26" fill={ink(0.16)} />
         {/* Roof: corrugated iron, rust at the eaves */}
         <path d="M -36 8 L 310 -88 L 656 8 L 656 28 L 310 -68 L -36 28 Z" fill={C.roofTile} />
         <path d="M -36 8 L 310 -88 L 656 8 L 656 28 L 310 -68 L -36 28 Z" fill="url(#corrugated)" />
@@ -127,21 +140,39 @@ export function GoodsYardZone({ weather, restore, bookstallOpen }: ZoneArtProps)
           <circle r="15" fill={C.roofDeep} />
           <path d="M -11 -6 H 11 M -13 0 H 13 M -11 6 H 11" stroke={C.stonePale} strokeWidth="2.6" />
         </g>
-        {/* Posts with stone feet and diagonal braces */}
+        {/* Eaves beam the roof actually rests on */}
+        <rect x="-30" y="18" width="680" height="17" rx="3" fill={C.woodDeep} />
+        <rect x="-30" y="18" width="680" height="5" fill={C.woodPale} opacity="0.55" />
+        <rect x="-30" y="31" width="680" height="4" fill={ink(0.22)} />
+        {/* King-post truss in the gable */}
+        <g stroke={C.woodDeep} strokeWidth="9" strokeLinecap="round">
+          <path d="M 310 -66 L 310 18" />
+          <path d="M 310 -30 L 216 18 M 310 -30 L 404 18" strokeWidth="7" />
+        </g>
+        {/* Timber posts with stone feet, knee brackets and bolt plates */}
         {[0, 1, 2].map((i) => (
           <g key={i}>
-            <rect x={i * 286} y="0" width="30" height="278" fill={C.roofDeep} />
-            <rect x={i * 286} y="0" width="9" height="278" fill="rgba(255,244,220,0.12)" />
-            <rect x={i * 286 - 6} y="252" width="42" height="26" fill={C.ballastDark} />
-            <path
-              d={`M ${i * 286 + 30} 6 L ${i * 286 + 74} 52 M ${i * 286} 6 L ${i * 286 - 40} 48`}
-              stroke={C.roofDeep}
-              strokeWidth="9"
-              strokeLinecap="round"
-              opacity="0.9"
-            />
+            <ellipse cx={i * 286 + 15} cy="280" rx="34" ry="6" fill={ink(0.18)} />
+            <rect x={i * 286} y="30" width="30" height="248" fill={C.woodDeep} />
+            <rect x={i * 286} y="30" width="30" height="248" fill="url(#woodPlanks)" opacity="0.55" />
+            <rect x={i * 286 + 21} y="30" width="9" height="248" fill="rgba(255,244,220,0.16)" />
+            <rect x={i * 286} y="30" width="7" height="248" fill={ink(0.18)} />
+            <rect x={i * 286 - 7} y="250" width="44" height="28" rx="3" fill={C.ballastDark} />
+            <rect x={i * 286 - 7} y="250" width="44" height="7" fill={C.stonePale} opacity="0.6" />
+            {/* Knee brackets into the beam */}
+            <path d={`M ${i * 286 + 30} 84 L ${i * 286 + 82} 34 L ${i * 286 + 82} 52 L ${i * 286 + 30} 100 Z`} fill={C.woodDeep} />
+            {i > 0 && (
+              <path d={`M ${i * 286} 84 L ${i * 286 - 52} 34 L ${i * 286 - 52} 52 L ${i * 286} 100 Z`} fill={C.woodDeep} />
+            )}
+            <g fill={C.brassDeep}>
+              <circle cx={i * 286 + 15} cy="120" r="2.6" />
+              <circle cx={i * 286 + 15} cy="210" r="2.6" />
+            </g>
           </g>
         ))}
+        {/* Lamp light pooling on the dock boards */}
+        <ellipse cx="452" cy="272" rx="150" ry="13" fill={C.glassWarm} opacity="0.30" className="anim-glow" />
+        <ellipse cx="150" cy="274" rx="170" ry="11" fill={ink(0.14)} />
         {/* Hanging lamp under the eaves */}
         <g transform="translate(452 26)">
           <line x1="0" y1="0" x2="0" y2="26" stroke={ink(0.4)} strokeWidth="2.6" />

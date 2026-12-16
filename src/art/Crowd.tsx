@@ -25,6 +25,8 @@ export interface FigureProps {
   scarf?: boolean;
   cap?: boolean;
   carrying?: boolean;
+  /** A hand prop: shopping bag, furled umbrella, or a parcel. */
+  prop?: 'bag' | 'umbrella' | 'parcel' | 'none';
 }
 
 /**
@@ -50,6 +52,7 @@ export function Figure({
   scarf,
   cap,
   carrying,
+  prop = 'none',
 }: FigureProps) {
   const p = POSES[pose % POSES.length];
   const h = notable ? 1.08 : 1;
@@ -121,6 +124,10 @@ export function Figure({
           {/* Lit side and shaded side, hue untouched */}
           <path d="M 3 -63 Q 11 -61 12 -60 L 13 -30 Q 8 -27 3 -26 Z" fill="rgba(255,244,220,0.20)" />
           <path d="M -13 -30 L -12 -60 Q -6 -64 -3 -64 L -4 -26 Q -9 -27 -13 -30 Z" fill={ink(0.13)} />
+          <path d="M -13 -30 L -12 -60 Q 0 -66 12 -60 L 13 -30 Q 0 -24 -13 -30 Z" fill="url(#coatShade)" />
+          {/* Fold lines */}
+          <path d="M -7 -56 Q -8 -42 -7 -31 M 7 -56 Q 8 -42 7 -31" stroke={ink(0.14)} strokeWidth="1.6" fill="none" />
+          <path d="M -10 -52 Q -11 -40 -10 -32" stroke="rgba(255,244,220,0.16)" strokeWidth="1.4" fill="none" />
           {/* Coat hem and opening */}
           <path d="M -13 -33 Q 0 -27 13 -33 L 13 -30 Q 0 -24 -13 -30 Z" fill={ink(0.10)} />
           <path d="M 0 -58 L 0 -30" stroke={ink(0.16)} strokeWidth="2" />
@@ -175,10 +182,41 @@ export function Figure({
             </g>
           )}
 
+          {/* Hand props, hanging from the near hand */}
+          {prop === 'bag' && (
+            <g transform={`translate(${17 + p.armB} -32)`}>
+              <path d="M -5 0 Q 0 -7 5 0" stroke={C.woodDeep} strokeWidth="2.2" fill="none" />
+              <path d="M -8 1 L 8 1 L 6.4 17 L -6.4 17 Z" fill={C.paperDeep} />
+              <path d="M -8 1 L 8 1 L 7.4 6 L -7.4 6 Z" fill={ink(0.10)} />
+              <circle cx="0" cy="11" r="2.6" fill={C.brick} opacity="0.8" />
+            </g>
+          )}
+          {prop === 'umbrella' && (
+            <g transform={`translate(${17 + p.armB} -32) rotate(7)`}>
+              <path d="M 0 -4 Q 4 -6 4 -11" stroke={C.woodDeep} strokeWidth="2.6" fill="none" strokeLinecap="round" />
+              <path d="M -3.4 -2 L 3.4 -2 L 1.2 24 L -1.2 24 Z" fill={C.roof} />
+              <path d="M 0 -2 L 3.4 -2 L 1.2 24 L 0 24 Z" fill="rgba(255,244,220,0.18)" />
+              <rect x="-3" y="6" width="6" height="2.6" fill={C.brass} />
+              <path d="M 0 24 L 0 29" stroke={C.woodDeep} strokeWidth="2.2" strokeLinecap="round" />
+            </g>
+          )}
+          {prop === 'parcel' && (
+            <g transform="translate(-16 -44) rotate(-6)">
+              <rect x="-11" y="-8" width="22" height="16" rx="2" fill={C.paperDeep} />
+              <path d="M -11 0 H 11 M 0 -8 V 8" stroke={C.woodDeep} strokeWidth="1.8" opacity="0.7" />
+              <rect x="3" y="-6" width="6" height="4.4" fill={C.cream} />
+            </g>
+          )}
+          {/* Coat hem, breathing with the idle sway */}
+          <g className="anim-sway" style={{ animationDuration: '4.4s' }}>
+            <path d="M -13 -32 Q 0 -26 13 -32 L 14.6 -25 Q 0 -18 -14.6 -25 Z" fill={colors.coat} opacity="0.9" />
+            <path d="M -14.6 -25 Q 0 -18 14.6 -25 L 14 -22.4 Q 0 -16 -14 -22.4 Z" fill={ink(0.12)} />
+          </g>
+
           {/* Neck and head */}
           <rect x="-3.5" y="-68" width="7" height="8" fill={colors.skin} />
           <rect x="-3.5" y="-68" width="7" height="3.4" fill={ink(0.10)} />
-          <ellipse cx="0" cy="-78" rx="11" ry="12" fill={colors.skin} />
+          <ellipse cx="0" cy="-78" rx="11" ry="12" fill={colors.skin} /><ellipse cx="0" cy="-78" rx="11" ry="12" fill="url(#canopyGrad)" opacity="0.7" />
           {/* Cheek warmth, still faceless */}
           <ellipse cx="5.5" cy="-73" rx="3.6" ry="2.4" fill={C.blush} opacity="0.4" />
           <ellipse cx="-6" cy="-73" rx="3.2" ry="2.2" fill={C.blush} opacity="0.28" />

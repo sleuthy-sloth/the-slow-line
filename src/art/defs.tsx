@@ -104,7 +104,7 @@ export function ArtDefs() {
 
       {/* Warm directional light, raking in from the upper right. */}
       <linearGradient id="warmWash" x1="1" y1="0" x2="0.15" y2="1">
-        <stop offset="0%" stopColor={C.warmLight} stopOpacity="0.20" />
+        <stop offset="0%" stopColor={C.warmLight} stopOpacity="0.26" />
         <stop offset="45%" stopColor={C.warmLight} stopOpacity="0.05" />
         <stop offset="100%" stopColor="#33475E" stopOpacity="0.10" />
       </linearGradient>
@@ -112,8 +112,21 @@ export function ArtDefs() {
       {/* Sky gradient, driven by weather through CSS custom properties. */}
       <linearGradient id="skyGradient" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stopColor="var(--sky-top, #A9CDE4)" />
-        <stop offset="62%" stopColor="var(--sky-bottom, #DCEDF3)" />
-        <stop offset="100%" stopColor={C.cream} stopOpacity="0.9" />
+        <stop offset="52%" stopColor="var(--sky-bottom, #DCEDF3)" />
+        <stop offset="78%" stopColor="#EDE3C2" stopOpacity="0.75" />
+        <stop offset="100%" stopColor="#F2DCB2" stopOpacity="0.9" />
+      </linearGradient>
+      {/* Interior warmth: lamplight pooling from the upper right of a room */}
+      <radialGradient id="roomGlow" cx="72%" cy="18%" r="95%">
+        <stop offset="0%" stopColor="#FFE9BE" stopOpacity="0.5" />
+        <stop offset="55%" stopColor="#FFE9BE" stopOpacity="0.14" />
+        <stop offset="100%" stopColor="#5A4030" stopOpacity="0.20" />
+      </radialGradient>
+      {/* Shed interior: deep shade under the roof, light at the mouth */}
+      <linearGradient id="shedShade" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#2E2A24" stopOpacity="0.42" />
+        <stop offset="34%" stopColor="#2E2A24" stopOpacity="0.14" />
+        <stop offset="100%" stopColor="#FFE9BE" stopOpacity="0.08" />
       </linearGradient>
 
       {/* Window glass: sky at the top, cooler shade at the bottom. */}
@@ -161,6 +174,67 @@ export function ArtDefs() {
         <stop offset="88%" stopColor={C.navyDeep} stopOpacity="0.10" />
         <stop offset="100%" stopColor={C.navyDeep} stopOpacity="0.26" />
       </radialGradient>
+
+
+      {/* ---- Second pass: unified light & graded ground ---- */}
+      <filter id="farBlur" x="-5%" y="-5%" width="110%" height="110%">
+        <feGaussianBlur stdDeviation="1.6" />
+      </filter>
+      <linearGradient id="meadowGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor={C.meadowFar} />
+        <stop offset="38%" stopColor={C.meadow} />
+        <stop offset="100%" stopColor={C.meadowNear} />
+      </linearGradient>
+      <linearGradient id="hillFarGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#B4C8A2" />
+        <stop offset="100%" stopColor={C.hillFar} />
+      </linearGradient>
+      <linearGradient id="hillMidGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#9DBA86" />
+        <stop offset="100%" stopColor={C.hillMid} />
+      </linearGradient>
+      <linearGradient id="hillNearGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#7FA465" />
+        <stop offset="100%" stopColor={C.hillDeep} />
+      </linearGradient>
+      <radialGradient id="canopyGrad" cx="68%" cy="26%" r="80%">
+        <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.28" />
+        <stop offset="45%" stopColor="#FFFFFF" stopOpacity="0.04" />
+        <stop offset="100%" stopColor={C.ink} stopOpacity="0.22" />
+      </radialGradient>
+      <linearGradient id="roofGrad" x1="0" y1="0" x2="1" y2="0.55">
+        <stop offset="0%" stopColor="#2C3A41" />
+        <stop offset="52%" stopColor={C.roof} />
+        <stop offset="100%" stopColor="#4E6268" />
+      </linearGradient>
+      <linearGradient id="wallGrad" x1="0" y1="0" x2="1" y2="0.35">
+        <stop offset="0%" stopColor={C.ink} stopOpacity="0.20" />
+        <stop offset="42%" stopColor={C.ink} stopOpacity="0" />
+        <stop offset="100%" stopColor="#FFF0D2" stopOpacity="0.16" />
+      </linearGradient>
+      <linearGradient id="platformGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#D8C8A8" />
+        <stop offset="30%" stopColor={C.platformWarm} />
+        <stop offset="100%" stopColor="#AC9A7C" />
+      </linearGradient>
+      <linearGradient id="coatShade" x1="0" y1="0" x2="1" y2="0.25">
+        <stop offset="0%" stopColor={C.ink} stopOpacity="0.26" />
+        <stop offset="38%" stopColor={C.ink} stopOpacity="0.02" />
+        <stop offset="78%" stopColor="#FFF2D4" stopOpacity="0.14" />
+        <stop offset="100%" stopColor="#FFF2D4" stopOpacity="0.02" />
+      </linearGradient>
+      <pattern id="grassSpeckle" width="54" height="34" patternUnits="userSpaceOnUse">
+        <path d="M 8 30 q 2 -9 6 -13 M 22 32 q 0 -10 4 -15 M 40 30 q 3 -8 7 -11" stroke={ink(0.13)} strokeWidth="1.7" fill="none" strokeLinecap="round" />
+        <path d="M 15 33 q 1 -7 5 -10 M 33 33 q 2 -8 6 -11 M 49 32 q 0 -7 3 -10" stroke="rgba(255,246,214,0.16)" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+        <circle cx="28" cy="12" r="1.5" fill="rgba(255,246,214,0.18)" />
+        <circle cx="6" cy="16" r="1.3" fill={ink(0.10)} />
+      </pattern>
+      <pattern id="stoneSpeckle" width="46" height="30" patternUnits="userSpaceOnUse">
+        <circle cx="9" cy="9" r="1.8" fill={ink(0.10)} />
+        <circle cx="30" cy="20" r="2.2" fill={ink(0.08)} />
+        <circle cx="40" cy="7" r="1.4" fill="rgba(255,248,232,0.20)" />
+        <path d="M 4 25 q 10 -3 20 0 M 26 13 q 9 -2 16 1" stroke={ink(0.07)} strokeWidth="1.4" fill="none" />
+      </pattern>
 
       {/* ---------------- Material patterns ----------------
           Each is ink/cream linework at low opacity, laid over a base fill. */}

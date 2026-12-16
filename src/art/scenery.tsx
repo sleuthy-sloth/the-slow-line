@@ -38,27 +38,33 @@ export function Tree({
         d="M -4 0 C -3 -26, -5 -44, -14 -62 L -8 -66 C -2 -52, 0 -44, 2 -38 C 4 -50, 10 -60, 18 -68 L 22 -63 C 12 -50, 7 -34, 6 0 Z"
         fill={tone === 'far' ? C.stoneDeep : C.woodDeep}
       />
+      <path d="M 1 -4 C 2 -30, 4 -46, 10 -60 L 15 -57 C 8 -42, 6 -24, 6 0 Z" fill="rgba(255,240,210,0.18)" />
       <g className="anim-sway" style={{ animationDelay: `${swayDelay}s` }}>
-        <circle cx="-26" cy="-78" r="30" fill={dark} />
-        <circle cx="24" cy="-84" r="34" fill={dark} />
-        <circle cx="0" cy="-104" r="38" fill={mid} />
-        <circle cx="-30" cy="-96" r="24" fill={mid} />
-        <circle cx="30" cy="-104" r="26" fill={mid} />
-        <circle cx="12" cy="-122" r="24" fill={lit} opacity="0.9" />
-        <circle cx="-14" cy="-116" r="17" fill={lit} opacity="0.75" />
-        {/* Sun flecks */}
-        <g fill={blossom ? C.blossom : C.leafLight} opacity="0.85">
-          <circle cx="26" cy="-118" r="4.5" />
-          <circle cx="40" cy="-96" r="3.6" />
-          <circle cx="4" cy="-132" r="3.8" />
-          <circle cx="-30" cy="-104" r="3.2" />
-          {blossom && (
-            <>
-              <circle cx="-8" cy="-96" r="4.2" fill={C.blossomDeep} />
-              <circle cx="18" cy="-88" r="3.6" fill={C.blossomDeep} />
-              <circle cx="-38" cy="-84" r="3.4" />
-            </>
-          )}
+        {/* Clustered canopy: many small masses, dark underneath, lit crown
+            toward the sun (upper right) — not three lollipop circles. */}
+        {[
+          [-38,-70,24],[-16,-62,26],[12,-64,27],[36,-72,23],
+          [-44,-90,25],[-20,-86,29],[6,-88,30],[32,-92,26],[48,-84,19],
+          [-32,-110,24],[-6,-112,28],[22,-114,25],[42,-106,18],
+          [-16,-130,20],[10,-134,21],[30,-126,16],[0,-146,15],
+        ].map(([cx,cy,r],i)=>(
+          <circle key={i} cx={cx} cy={cy} r={r} fill={cy>-80?dark:cy>-118?mid:lit} opacity={cy>-118?0.96:0.92} />
+        ))}
+        {/* Leaf-cluster texture */}
+        <g opacity="0.5">
+          {[[-30,-96],[-8,-104],[18,-98],[36,-88],[-18,-122],[8,-126],[28,-116],[-40,-80],[44,-100],[0,-88]].map(([cx,cy],i)=>(
+            <circle key={i} cx={cx} cy={cy} r={5+(i%3)*2} fill={i%2?dark:lit} opacity="0.55" />
+          ))}
+        </g>
+        <ellipse cx="2" cy="-102" rx="58" ry="52" fill="url(#canopyGrad)" />
+        <g fill={blossom ? C.blossom : C.leafLight} opacity="0.9">
+          <circle cx="30" cy="-122" r="4.5" /><circle cx="44" cy="-100" r="3.6" />
+          <circle cx="8" cy="-140" r="3.8" /><circle cx="-24" cy="-118" r="3.2" />
+          {blossom && (<>
+            <circle cx="-8" cy="-100" r="4.2" fill={C.blossomDeep} />
+            <circle cx="20" cy="-92" r="3.6" fill={C.blossomDeep} />
+            <circle cx="-40" cy="-88" r="3.4" /><circle cx="14" cy="-120" r="3.4" />
+          </>)}
         </g>
       </g>
     </g>
@@ -93,6 +99,7 @@ export function Bush({
         d="M -44 -6 a 18 15 0 0 1 16 -24 a 22 18 0 0 1 30 -10 a 20 16 0 0 1 26 8 a 16 13 0 0 1 10 22 q -40 8 -82 4 Z"
         fill={mid}
       />
+      <ellipse cx="0" cy="-20" rx="54" ry="26" fill="url(#canopyGrad)" />
       <g fill={lit} opacity="0.8">
         <circle cx="18" cy="-34" r="7" />
         <circle cx="-6" cy="-40" r="6" />
@@ -254,8 +261,13 @@ export function Crate({
 }) {
   return (
     <g transform={`translate(${x} ${y})`} filter="url(#cutShadow)">
+      <ellipse cx="0" cy="2" rx={w * 0.58} ry="5" fill={ink(0.16)} />
       <rect x={-w / 2} y={-h} width={w} height={h} rx="3" fill={tone} />
       <rect x={-w / 2} y={-h} width={w} height={h} rx="3" fill="url(#woodPlanks)" />
+      {/* Lit top edge and shaded right face */}
+      <rect x={-w / 2} y={-h} width={w} height="6" fill="rgba(255,244,220,0.35)" />
+      <rect x={w / 2 - 13} y={-h} width="13" height={h} fill={ink(0.13)} />
+      <rect x={-w / 2} y={-h} width="9" height={h} fill="rgba(255,244,220,0.14)" />
       <path
         d={`M ${-w / 2} ${-h} L ${w / 2} 0 M ${w / 2} ${-h} L ${-w / 2} 0`}
         stroke={ink(0.13)}
@@ -362,6 +374,28 @@ export function ForegroundCorners({ tone = 'near' }: { tone?: 'near' | 'dark' })
           <circle cx="140" cy="18" r="10" />
           <circle cx="64" cy="40" r="8" />
         </g>
+        {/* Leaf clusters hanging off the branch */}
+        <g fill={mid}>
+          <circle cx="58" cy="66" r="15" /><circle cx="150" cy="52" r="13" />
+          <circle cx="222" cy="34" r="11" />
+        </g>
+        <g fill={C.blossom} opacity="0.75">
+          <circle cx="96" cy="58" r="4" /><circle cx="176" cy="40" r="3.4" />
+          <circle cx="40" cy="44" r="3.4" />
+        </g>
+      </g>
+      {/* Grass blades and flower flecks along the very front edge */}
+      <g stroke={dark} strokeWidth="4.6" strokeLinecap="round" fill="none" opacity="0.9">
+        <path d="M 60 902 Q 54 862 40 842 M 96 902 Q 98 866 112 848 M 190 902 Q 184 872 170 856" />
+        <path d="M 1410 902 Q 1416 864 1432 846 M 1496 902 Q 1490 868 1476 852 M 1560 902 Q 1566 874 1580 858" />
+      </g>
+      <g>
+        <circle cx="112" cy="846" r="5" fill={C.cream} opacity="0.9" />
+        <circle cx="112" cy="846" r="2" fill={C.gold} />
+        <circle cx="1432" cy="844" r="5" fill={C.blossom} opacity="0.9" />
+        <circle cx="1432" cy="844" r="2" fill={C.gold} />
+        <circle cx="170" cy="854" r="4.2" fill={C.brick} opacity="0.85" />
+        <circle cx="1476" cy="850" r="4.2" fill={C.cream} opacity="0.9" />
       </g>
     </g>
   );
@@ -383,6 +417,157 @@ export function Motes({ x, y, w = 220, h = 260, count = 14 }: { x: number; y: nu
           opacity="0.5"
         />
       ))}
+    </g>
+  );
+}
+
+/**
+ * A village house on the ridge: tiled pitched roof, chimney with a thread
+ * of smoke, framed windows (lit when the station revives), a door, and a
+ * garden hedge at its feet. Haze is the caller's job (opacity).
+ */
+export function VillageHouse({
+  x,
+  y,
+  w = 58,
+  h = 48,
+  wall = C.stone,
+  roof = C.roof,
+  lit = false,
+  seed = 0,
+}: {
+  x: number;
+  y: number;
+  w?: number;
+  h?: number;
+  wall?: string;
+  roof?: string;
+  lit?: boolean;
+  seed?: number;
+}) {
+  const roofH = 24 + (seed % 3) * 4;
+  const chimX = w * (seed % 2 ? 0.72 : 0.24);
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <ellipse cx={w / 2} cy="3" rx={w * 0.72} ry="5" fill={ink(0.13)} />
+      {/* Walls with a lit right face and shaded left */}
+      <rect x="0" y={-h} width={w} height={h} fill={wall} />
+      <rect x="0" y={-h} width={w} height={h} fill="url(#wallGrad)" />
+      <rect x="0" y={-h} width={w} height={h} fill="url(#brickPattern)" opacity="0.35" />
+      {/* Roof: two slopes, tile pattern, ridge cap, eaves shadow */}
+      <path d={`M -8 ${-h} L ${w / 2} ${-h - roofH} L ${w + 8} ${-h} Z`} fill={roof} />
+      <path d={`M -8 ${-h} L ${w / 2} ${-h - roofH} L ${w + 8} ${-h} Z`} fill="url(#roofTiles)" />
+      <path d={`M -8 ${-h} L ${w / 2} ${-h - roofH} L ${w / 2} ${-h} Z`} fill={ink(0.20)} />
+      <path d={`M ${w / 2} ${-h - roofH} L ${w + 8} ${-h} L ${w / 2} ${-h} Z`} fill="rgba(255,240,210,0.10)" />
+      <rect x={w / 2 - 9} y={-h - roofH - 3} width="18" height="5" rx="2.4" fill={C.roofDeep} />
+      <rect x="-8" y={-h} width={w + 16} height="4" fill={ink(0.18)} />
+      {/* Chimney and its smoke */}
+      <rect x={chimX - 5} y={-h - roofH + 2} width="11" height="20" fill={C.brickDeep} />
+      <rect x={chimX - 5} y={-h - roofH + 2} width="11" height="20" fill="url(#brickPattern)" />
+      <rect x={chimX - 7} y={-h - roofH - 2} width="15" height="5" rx="1.6" fill={C.stone} />
+      <SteamPuffs x={chimX} y={-h - roofH - 6} scale={0.62} tone="smoke" count={4} />
+      {/* Windows with frames and curtains */}
+      {[0.24, 0.68].map((fx, i) => (
+        <g key={i} transform={`translate(${w * fx} ${-h + 13})`}>
+          <rect x="-8" y="-2" width="16" height="19" rx="1.6" fill={C.paper} />
+          <rect x="-6" y="0" width="12" height="15" fill={lit ? 'url(#glassWarmGradient)' : 'url(#glassGradient)'} className={lit ? 'anim-flicker' : undefined} style={{ animationDelay: `${seed * 1.3 + i * 2.1}s` }} />
+          <path d="M -6 0 h 4 q -1.4 7 0 15 h -4 Z M 6 0 h -4 q 1.4 7 0 15 h 4 Z" fill={C.brick} opacity="0.55" />
+          <line x1="0" y1="0" x2="0" y2="15" stroke={C.paper} strokeWidth="1.8" />
+          <rect x="-9" y="17" width="18" height="3" rx="1.4" fill={C.stone} />
+        </g>
+      ))}
+      {/* Door with a step and a path stub */}
+      <rect x={w / 2 - 6} y={-21} width="12" height="21" rx="1.6" fill={C.stationGreenDeep} />
+      <circle cx={w / 2 + 3.4} cy={-11} r="1.5" fill={C.brass} />
+      <rect x={w / 2 - 9} y="-2" width="18" height="3.4" fill={C.stone} />
+      {/* Garden hedge and gate posts */}
+      <path d={`M ${-w * 0.42} 2 q 6 -13 18 -11 q 8 -7 18 -3 l 0 14 Z`} fill={C.hedge} opacity="0.9" />
+      <path d={`M ${w * 1.06} 2 q 4 -11 15 -10 q 9 -5 16 0 l 0 10 Z`} fill={C.hedge} opacity="0.85" />
+      <circle cx={-w * 0.3} cy="-6" r="2.2" fill={C.blossom} />
+      <circle cx={w * 1.14} cy="-5" r="2" fill={C.cream} />
+    </g>
+  );
+}
+
+/**
+ * Telegraph poles marching across the middle distance, wires sagging
+ * between them, a few birds sitting on the top wire. The classic rural
+ * halt silhouette. Poles shrink with distance toward the right.
+ */
+export function TelegraphPoles({ y = 648 }: { y?: number }) {
+  const poles: Array<[number, number]> = [
+    [-30, 1.06], [330, 0.94], [680, 0.84], [1010, 0.76], [1320, 0.68], [1610, 0.62],
+  ];
+  const top = (i: number) => y - 168 * poles[i][1];
+  return (
+    <g pointerEvents="none">
+      {/* Wires: two catenaries per span */}
+      {poles.slice(0, -1).map(([x0, s0], i) => {
+        const [x1, s1] = poles[i + 1];
+        const sag = 26 * Math.min(s0, s1);
+        return (
+          <g key={i} stroke={ink(0.42)} strokeWidth="1.7" fill="none">
+            <path d={`M ${x0} ${top(i)} Q ${(x0 + x1) / 2} ${Math.max(top(i), top(i + 1)) + sag} ${x1} ${top(i + 1)}`} />
+            <path d={`M ${x0} ${top(i) + 17 * s0} Q ${(x0 + x1) / 2} ${Math.max(top(i), top(i + 1)) + sag + 15} ${x1} ${top(i + 1) + 17 * s1}`} opacity="0.8" />
+          </g>
+        );
+      })}
+      {poles.map(([x, s], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${s})`}>
+          <ellipse cx="0" cy="2" rx="17" ry="3.6" fill={ink(0.13)} />
+          <rect x="-3.4" y="-168" width="6.8" height="168" rx="2.6" fill={C.woodDeep} />
+          <rect x="-3.4" y="-168" width="2.4" height="168" fill="rgba(255,240,210,0.16)" />
+          <rect x="-30" y="-170" width="60" height="6" rx="2.6" fill={C.woodDeep} />
+          <rect x="-24" y="-153" width="48" height="5" rx="2.2" fill={C.woodDeep} opacity="0.92" />
+          {[-24, -8, 8, 24].map((ix) => (
+            <circle key={ix} cx={ix} cy="-174" r="3" fill={C.cream} stroke={ink(0.25)} strokeWidth="0.8" />
+          ))}
+          <path d="M -3 -118 L -20 -146 M 3 -118 L 20 -146" stroke={C.woodDeep} strokeWidth="3.6" strokeLinecap="round" />
+        </g>
+      ))}
+      {/* Birds on the wire, one span over */}
+      <g fill={C.inkSoft}>
+        {[[452, 0], [486, 1], [520, 0]].map(([bx, flip], i) => {
+          const t = (bx - 330) / 350;
+          const wy = (1 - t) * top(1) + t * top(2) + 26 * 0.84 * 4 * t * (1 - t) * 0.92;
+          return (
+            <g key={i} transform={`translate(${bx} ${wy - 1}) scale(${flip ? -1 : 1} 1)`}>
+              <ellipse cx="0" cy="-5" rx="6.4" ry="4.6" />
+              <circle cx="5.6" cy="-9" r="3.4" />
+              <path d="M 8.6 -9.4 L 12 -8.4 L 8.6 -7.4 Z" />
+              <path d="M -5.6 -6 L -12 -2 L -5 -2.6 Z" />
+              <path d="M -1 -1 v 2.4 M 2 -1 v 2.4" stroke={C.inkSoft} strokeWidth="1.3" />
+            </g>
+          );
+        })}
+      </g>
+    </g>
+  );
+}
+
+/** A bicycle leaning where bicycles lean: against the fence, waiting. */
+export function Bicycle({ x, y, scale = 1, flip = false }: { x: number; y: number; scale?: number; flip?: boolean }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${flip ? -scale : scale} ${scale})`}>
+      <ellipse cx="0" cy="2" rx="46" ry="4" fill={ink(0.14)} />
+      <g stroke={C.roofDeep} fill="none" strokeLinecap="round">
+        <circle cx="-30" cy="-17" r="17" strokeWidth="3" />
+        <circle cx="30" cy="-17" r="17" strokeWidth="3" />
+        <g strokeWidth="1.2" opacity="0.55">
+          <path d="M -30 -34 V 0 M -47 -17 H -13 M -42 -29 L -18 -5 M -18 -29 L -42 -5" />
+          <path d="M 30 -34 V 0 M 13 -17 H 47 M 18 -29 L 42 -5 M 42 -29 L 18 -5" />
+        </g>
+        {/* Diamond frame */}
+        <path d="M -30 -17 L -8 -42 L 22 -40 L 30 -17 L -2 -16 Z M -8 -42 L -2 -16" strokeWidth="3.4" stroke={C.stationGreenDeep} />
+        <path d="M 22 -40 L 27 -50 M 20 -52 q 9 -3 13 2" strokeWidth="3.2" />
+        <path d="M -14 -46 h 13" strokeWidth="4.6" stroke={C.woodDeep} />
+      </g>
+      {/* Basket with a paper parcel */}
+      <path d="M 26 -48 L 44 -48 L 41 -33 L 29 -33 Z" fill={C.woodPale} />
+      <path d="M 27 -43 H 43 M 28 -38 H 42" stroke={ink(0.18)} strokeWidth="1.6" />
+      <rect x="30" y="-55" width="12" height="8" rx="1.4" fill={C.paperDeep} transform="rotate(-5 36 -51)" />
+      <circle cx="-30" cy="-17" r="2.6" fill={C.brassDeep} />
+      <circle cx="30" cy="-17" r="2.6" fill={C.brassDeep} />
     </g>
   );
 }

@@ -8,6 +8,7 @@ import { WEATHER } from '../../sim/content/weather';
 import { Cat, Figure } from '../Crowd';
 import {
   Barrel,
+  Bicycle,
   Birds,
   Bush,
   Crate,
@@ -16,7 +17,9 @@ import {
   LampPost,
   MilkChurn,
   Sun,
+  TelegraphPoles,
   Tree,
+  VillageHouse,
 } from '../scenery';
 
 export interface ZoneArtProps {
@@ -62,11 +65,19 @@ export function Backdrop({
   hills?: number;
 }) {
   const meta = WEATHER[weather];
+  const SKY: Record<Weather, { top: string; bottom: string }> = {
+    clear: { top: '#6FA8D2', bottom: '#CFE6EE' },
+    overcast: { top: '#93A9B8', bottom: '#CBD8DC' },
+    drizzle: { top: '#7E97A6', bottom: '#B4C5CB' },
+    wind: { top: '#86AEC2', bottom: '#D2E2DC' },
+    frost: { top: '#93B4C9', bottom: '#DFEAEc'.toLowerCase() },
+  };
+  const sky = SKY[weather];
   return (
     <g>
       <rect width={STAGE_W} height={STAGE_H} fill="url(#skyGradient)" style={{
-        ['--sky-top' as string]: meta.sky.top,
-        ['--sky-bottom' as string]: meta.sky.bottom,
+        ['--sky-top' as string]: sky.top,
+        ['--sky-bottom' as string]: sky.bottom,
       }} />
       <Sun strength={SUN_STRENGTH[weather]} />
       <g opacity="0.6">
@@ -78,21 +89,46 @@ export function Backdrop({
       </g>
       {weather !== 'drizzle' && <Birds y={138} duration={92} delay={-30} />}
 
-      {/* Far ridge, hazed blue */}
-      <path d={hillPath(-120, 486, 1050, 215, 1.4 * hills)} fill={C.hillHazeBlue} opacity="0.75" />
-      <path d={hillPath(560, 486, 1180, 175, 2.6 * hills)} fill={C.hillHaze} opacity="0.8" />
-      {/* Mid ridge with a tree line along the crest */}
-      <path d={hillPath(-100, 520, 980, 165, 0.7 * hills)} fill={C.hillFar} />
-      <path d={hillPath(-100, 520, 980, 165, 0.7 * hills)} fill="url(#hillShade)" />
-      <path d={hillPath(700, 520, 1020, 140, 1.8 * hills)} fill={C.hillFar} opacity="0.92" />
-      <path d={hillPath(700, 520, 1020, 140, 1.8 * hills)} fill="url(#hillShade)" />
+      {/* Meadow ground plane: the landscape continues under the hills to
+          the track — fields, not sky, fill the middle distance. */}
+      <rect x="-40" y="452" width={STAGE_W + 80} height={STAGE_H - 452 + 40} fill="url(#meadowGrad)" />
+      <rect x="-40" y="452" width={STAGE_W + 80} height={STAGE_H - 452 + 40} fill="url(#grassSpeckle)" opacity="0.7" />
+      {/* Field patches in the middle distance, hedgerows between them */}
       <g opacity="0.85">
-        <Tree x={96} y={428} scale={0.52} tone="far" />
-        <Tree x={210} y={442} scale={0.44} tone="far" />
-        <Tree x={1268} y={436} scale={0.5} tone="far" />
-        <Tree x={1420} y={452} scale={0.42} tone="far" />
-        <Tree x={540} y={452} scale={0.4} tone="far" />
+        <path d="M -40 560 L 430 536 L 560 640 L -40 690 Z" fill={C.fieldPale} opacity="0.5" />
+        <path d="M 980 540 L 1680 566 L 1680 700 L 1120 648 Z" fill={C.fieldGold} opacity="0.34" />
+        <path d="M 430 536 L 980 540 L 1120 648 L 560 640 Z" fill={C.meadow} opacity="0.55" />
+        <path d="M -40 560 L 430 536 L 560 640" fill="none" stroke={C.hedgerow} strokeWidth="7" strokeLinecap="round" opacity="0.55" />
+        <path d="M 980 540 L 1120 648 L 1680 700" fill="none" stroke={C.hedgerow} strokeWidth="7" strokeLinecap="round" opacity="0.5" />
+        <path d="M 120 612 Q 420 588 760 606 M 900 612 Q 1240 592 1560 620" fill="none" stroke={C.hedgerow} strokeWidth="5" strokeLinecap="round" opacity="0.35" />
+        {/* A lane wandering in from the left */}
+        <path d="M -20 700 C 180 656, 300 624, 470 596 L 520 606 C 360 640, 210 676, 60 716 Z" fill={C.path} opacity="0.75" />
+        <path d="M -20 700 C 180 656, 300 624, 470 596" fill="none" stroke={ink(0.14)} strokeWidth="3" />
       </g>
+
+      {/* Far ridge, hazed blue, softened with distance */}
+      <g filter="url(#farBlur)">
+        <path d={hillPath(-120, 540, 1050, 235, 1.4 * hills)} fill={C.hillHazeBlue} opacity="0.8" />
+        <path d={hillPath(560, 540, 1180, 195, 2.6 * hills)} fill={C.hillHaze} opacity="0.85" />
+      </g>
+      {/* Mid ridge with a tree line along the crest */}
+      <path d={hillPath(-100, 576, 980, 185, 0.7 * hills)} fill="url(#hillFarGrad)" />
+      <path d={hillPath(700, 576, 1020, 158, 1.8 * hills)} fill="url(#hillFarGrad)" opacity="0.96" />
+      <path d={hillPath(-100, 576, 980, 185, 0.7 * hills)} fill="url(#grassSpeckle)" opacity="0.45" />
+      <path d={hillPath(700, 576, 1020, 158, 1.8 * hills)} fill="url(#grassSpeckle)" opacity="0.45" />
+      <g opacity="0.9">
+        <Tree x={96} y={462} scale={0.52} tone="far" />
+        <Tree x={210} y={476} scale={0.44} tone="far" />
+        <Tree x={1268} y={470} scale={0.5} tone="far" />
+        <Tree x={1420} y={486} scale={0.42} tone="far" />
+        <Tree x={540} y={486} scale={0.4} tone="far" />
+      </g>
+      {/* Crest light: a pale thread along the mid ridge where the sun
+          catches the grass, and valley shade pooled below it */}
+      <ellipse cx="420" cy="600" rx="330" ry="42" fill={C.hedgeDeep} opacity="0.16" filter="url(#farBlur)" />
+      <ellipse cx="1240" cy="612" rx="300" ry="38" fill={C.hedgeDeep} opacity="0.14" filter="url(#farBlur)" />
+      {/* Telegraph poles receding across the middle distance */}
+      <TelegraphPoles y={652} />
       {children}
       <Flecks weather={weather} />
     </g>
@@ -206,8 +242,9 @@ export function Track({ y = 690 }: { y?: number }) {
 export function PlatformSlab({ y = 754, weather }: { y?: number; weather?: Weather }) {
   return (
     <g>
-      <rect x="-40" y={y} width={STAGE_W + 80} height={STAGE_H - y + 40} fill={C.platformWarm} />
+      <rect x="-40" y={y} width={STAGE_W + 80} height={STAGE_H - y + 40} fill="url(#platformGrad)" />
       <rect x="-40" y={y} width={STAGE_W + 80} height={STAGE_H - y + 40} fill="url(#paving)" />
+      <rect x="-40" y={y} width={STAGE_W + 80} height={STAGE_H - y + 40} fill="url(#stoneSpeckle)" opacity="0.8" />
       {/* Coping stones along the edge */}
       <rect x="-40" y={y} width={STAGE_W + 80} height="10" fill={C.platformEdge} />
       {Array.from({ length: 20 }, (_, i) => (
@@ -219,6 +256,14 @@ export function PlatformSlab({ y = 754, weather }: { y?: number; weather?: Weath
       {Array.from({ length: 14 }, (_, i) => (
         <rect key={i} x={40 + i * 118} y={y + 26} width={26 + (i % 3) * 12} height="6" fill={C.platformWarm} opacity="0.8" />
       ))}
+      {/* Perspective joints raking toward the viewer */}
+      <g stroke={ink(0.10)} strokeWidth="2.4">
+        {Array.from({ length: 13 }, (_, i) => (
+          <line key={i} x1={-80 + i * 140} y1={y + 12} x2={-170 + i * 155} y2={STAGE_H + 20} />
+        ))}
+      </g>
+      {/* Building's long shadow pooling across the slabs */}
+      <ellipse cx="830" cy={y + 34} rx="360" ry="26" fill={ink(0.10)} />
       {/* Warm light pooling on the slabs, shade at the foot */}
       <rect x="-40" y={y} width={STAGE_W + 80} height={STAGE_H - y + 40} fill="url(#hillShade)" />
       {weather === 'drizzle' && (
@@ -251,33 +296,18 @@ export function PlatformZone({ weather, restore, cat }: ZoneArtProps) {
 
       {/* Distant village on the ridge, windows lit as the station revives */}
       <g opacity="0.9">
-        <path d={hillPath(940, 540, 760, 150, 3.1)} fill={C.hillMid} />
-        <path d={hillPath(940, 540, 760, 150, 3.1)} fill="url(#hillShade)" />
+        <path d={hillPath(940, 620, 760, 190, 3.1)} fill="url(#hillMidGrad)" />
+        <path d={hillPath(940, 620, 760, 190, 3.1)} fill="url(#grassSpeckle)" opacity="0.4" />
         <g>
-          {[
-            [1108, 438, 56, 48, C.roof],
-            [1188, 420, 40, 66, C.roofDeep],
-            [1250, 446, 64, 42, C.roof],
-            [1028, 462, 44, 36, C.roofDeep],
-          ].map(([hx, hy, hw, hh, roof], i) => (
-            <g key={i}>
-              <rect x={hx as number} y={hy as number} width={hw as number} height={hh as number} fill={i % 2 ? C.stonePale : C.stone} />
-              <path
-                d={`M ${(hx as number) - 7} ${hy} L ${(hx as number) + (hw as number) / 2} ${(hy as number) - 27} L ${(hx as number) + (hw as number) + 7} ${hy} Z`}
-                fill={roof as string}
-              />
-              <rect
-                x={(hx as number) + (hw as number) / 2 - 6}
-                y={(hy as number) + 14}
-                width="12"
-                height="15"
-                fill={restore.nameboard ? C.glassWarm : C.glassDeep}
-                opacity="0.9"
-                className={restore.nameboard ? 'anim-flicker' : undefined}
-                style={{ animationDelay: `${i * 1.7}s` }}
-              />
-            </g>
-          ))}
+          <VillageHouse x={1022} y={500} w={46} h={38} wall={C.paperDeep} roof={C.roofDeep} lit={restore.nameboard} seed={1} />
+          <VillageHouse x={1102} y={490} w={60} h={52} wall={C.stonePale} roof={C.roof} lit={restore.nameboard} seed={2} />
+          <VillageHouse x={1186} y={494} w={44} h={68} wall={C.stone} roof={C.roofDeep} lit={restore.nameboard} seed={3} />
+          <VillageHouse x={1248} y={492} w={66} h={46} wall="#E3D3B4" roof={C.brickDeep} lit={restore.nameboard} seed={4} />
+          {/* Atmospheric haze so the village sits back on its ridge */}
+          <rect x="980" y="380" width="520" height="140" fill="#DCE8DC" opacity="0.16" filter="url(#farBlur)" />
+          <path d="M 990 512 Q 1200 492 1460 514" fill="none" stroke={C.hedgerow} strokeWidth="9" strokeLinecap="round" opacity="0.55" />
+          {/* A lane from the village down toward the halt */}
+          <path d="M 1150 500 C 1080 548, 1010 586, 940 622 L 972 636 C 1044 598, 1116 556, 1186 512 Z" fill={C.path} opacity="0.55" />
           {/* Church tower with a clock of its own */}
           <g>
             <rect x="1376" y="382" width="48" height="122" fill={C.stone} />
@@ -293,10 +323,10 @@ export function PlatformZone({ weather, restore, cat }: ZoneArtProps) {
       </g>
 
       {/* Near field, hedge and the lane fence */}
-      <path d={hillPath(-60, 600, 560, 105, 0.6)} fill={C.hillNear} />
-      <path d={hillPath(-60, 600, 560, 105, 0.6)} fill="url(#hillShade)" />
-      <path d={hillPath(1160, 600, 560, 112, 1.9)} fill={C.hillNear} />
-      <path d={hillPath(1160, 600, 560, 112, 1.9)} fill="url(#hillShade)" />
+      <path d={hillPath(-60, 712, 620, 150, 0.6)} fill="url(#hillNearGrad)" />
+      <path d={hillPath(-60, 712, 620, 150, 0.6)} fill="url(#grassSpeckle)" opacity="0.55" />
+      <path d={hillPath(1080, 712, 620, 158, 1.9)} fill="url(#hillNearGrad)" />
+      <path d={hillPath(1080, 712, 620, 158, 1.9)} fill="url(#grassSpeckle)" opacity="0.55" />
       <Tree x={128} y={618} scale={1.05} swayDelay={0.6} />
       <Tree x={1506} y={624} scale={0.95} blossom swayDelay={2.1} />
       <Bush x={300} y={632} scale={0.95} flowers />
@@ -441,6 +471,14 @@ export function PlatformZone({ weather, restore, cat }: ZoneArtProps) {
         </g>
       </g>
 
+      {/* A bicycle leaning on the fence, parcel in the basket */}
+      <Bicycle x={252} y={786} scale={0.92} />
+      {/* Stones and worn patches along the platform edge */}
+      <g fill={C.ballastDark} opacity="0.5">
+        {Array.from({ length: 16 }, (_, i) => (
+          <ellipse key={i} cx={60 + i * 98 + (i % 3) * 14} cy={762 + (i % 2) * 5} rx={5 + (i % 3) * 2.4} ry={2.4} />
+        ))}
+      </g>
       {/* Planting along the platform edge */}
       <Tuft x={120} y={800} scale={1.5} colour={C.hedge} />
       <Tuft x={206} y={812} scale={1.1} />

@@ -59,14 +59,26 @@ export function hillPath(
   height: number,
   seed = 1
 ): string {
-  const peaks = 5;
-  let d = `M ${x} ${baseline}`;
-  for (let i = 0; i < peaks; i++) {
-    const px = x + (w / peaks) * i;
-    const py = baseline - height * (0.6 + 0.4 * Math.sin(seed + i * 1.7));
-    const cx = x + (w / peaks) * (i + 0.5);
-    const cy = baseline - height * (0.85 + 0.15 * Math.cos(seed * 2 + i));
-    d += ` Q ${px + w / peaks * 0.25} ${py} ${cx} ${cy}`;
+  // Rolling downs, not a sawtooth: three broad swells joined by long cubic
+  // curves, crests at varied heights, valleys that never dip to a point.
+  // The ends ease down to the baseline so layers melt into the meadow.
+  const swell = (t: number) =>
+    0.52 +
+    0.30 * Math.sin(seed * 1.31 + t * Math.PI * 2.15) +
+    0.18 * Math.sin(seed * 2.7 + t * Math.PI * 4.3 + 1.2);
+  const pts: Array<[number, number]> = [];
+  const N = 7;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    const ease = Math.sin(Math.min(1, Math.max(0, t)) * Math.PI) ** 0.35;
+    pts.push([x + w * t, baseline - height * swell(t) * (0.35 + 0.65 * ease)]);
+  }
+  let d = `M ${pts[0][0]} ${baseline} L ${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 0; i < N; i++) {
+    const [x0, y0] = pts[i];
+    const [x1, y1] = pts[i + 1];
+    const mx = (x0 + x1) / 2;
+    d += ` C ${mx} ${y0}, ${mx} ${y1}, ${x1} ${y1}`;
   }
   d += ` L ${x + w} ${baseline} Z`;
   return d;
@@ -90,15 +102,17 @@ export function Cloud({
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`} opacity={opacity} pointerEvents="none">
       <g className="anim-cloud" style={{ animationDuration: `${drift}s` }}>
-        {/* Shaded underside first, then the lit body, then a bright crown. */}
-        <ellipse cx="2" cy="13" rx="50" ry="13" fill={ink(0.10)} />
-        <ellipse cx="0" cy="8" rx="48" ry="15" fill={C.paper} />
-        <circle cx="-26" cy="1" r="20" fill={C.paper} />
-        <circle cx="2" cy="-9" r="27" fill={C.paper} />
-        <circle cx="30" cy="2" r="18" fill={C.paper} />
-        <circle cx="12" cy="-16" r="17" fill={C.cream} />
-        <circle cx="-14" cy="-10" r="13" fill={C.cream} opacity="0.85" />
-        <ellipse cx="8" cy="13" rx="42" ry="8" fill={ink(0.05)} />
+        {/* Grey belly first, then the lit body, then a bright crown —
+            clouds with weather in them, not cotton wool. */}
+        <ellipse cx="2" cy="15" rx="52" ry="13" fill="#9DB4BE" opacity="0.55" />
+        <ellipse cx="0" cy="9" rx="49" ry="15" fill="#E9EFEA" />
+        <circle cx="-26" cy="1" r="20" fill="#EDF1EA" />
+        <circle cx="2" cy="-9" r="27" fill="#F2F0E4" />
+        <circle cx="30" cy="2" r="18" fill="#E9EFEA" />
+        <ellipse cx="4" cy="12" rx="44" ry="8" fill="#A9BCC2" opacity="0.5" />
+        <circle cx="12" cy="-17" r="17" fill={C.cream} />
+        <circle cx="-14" cy="-11" r="13" fill="#FFF8E6" opacity="0.9" />
+        <ellipse cx="16" cy="-24" rx="20" ry="7" fill="#FFF3D4" opacity="0.75" />
       </g>
     </g>
   );

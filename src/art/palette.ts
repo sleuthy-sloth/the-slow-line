@@ -12,36 +12,36 @@ export const C = {
   inkFaint: '#8A9599',
 
   // Sky by time of day
-  skyHigh: '#A9CDE4',
-  skyLow: '#DCEDF3',
+  skyHigh: '#7FB2D6',
+  skyLow: '#C9E2EC',
   skyEvening: '#E7CDBE',
   skyEveningLow: '#F3E4D2',
   navy: '#2C3A57',
   navyDeep: '#22304A',
 
   // Landscape
-  hillFar: '#A8BFA0',
-  hillMid: '#8FA97E',
-  hillNear: '#728C63',
-  hedge: '#5F7D55',
-  leaf: '#6F8B5F',
-  leafPale: '#8FA97E',
+  hillFar: '#93B184',
+  hillMid: '#7A9C68',
+  hillNear: '#5F8152',
+  hedge: '#4E6E45',
+  leaf: '#5C7F4E',
+  leafPale: '#86A96F',
   blossom: '#D9A8B4',
 
   // Ground
-  ballast: '#9C8E7E',
+  ballast: '#8D7C68',
   ballastDark: '#7B7064',
   sleeper: '#6E6357',
   rail: '#8A8F94',
   railHi: '#C3C8CC',
-  platform: '#CFC6B4',
+  platform: '#C2B299',
   platformEdge: '#E4DCCA',
   path: '#D7C9AE',
 
   // Buildings
-  stationGreen: '#4E7357',
+  stationGreen: '#42684C',
   stationGreenDeep: '#3C5B45',
-  roof: '#3E4C52',
+  roof: '#35454D',
   roofDeep: '#33403F',
   brick: '#B0664F',
   brickDeep: '#8F503C',
@@ -80,12 +80,12 @@ export const C = {
   // --- Depth tones (visual overhaul) -------------------------------------
   // Atmospheric perspective: distant layers go paler and bluer, near layers
   // warmer and darker, so the diorama reads as stacked paper with air in it.
-  hillHaze: '#B9CDB4',
-  hillHazeBlue: '#AEC4C2',
-  hillDeep: '#5E7A52',
-  leafDeep: '#4F6B45',
-  leafLight: '#A9BE8C',
-  leafWarm: '#93A86B',
+  hillHaze: '#A9C29C',
+  hillHazeBlue: '#93B3B4',
+  hillDeep: '#4C6B41',
+  leafDeep: '#3E5C36',
+  leafLight: '#9DBB77',
+  leafWarm: '#84A05C',
   blossomDeep: '#C48B9C',
   cream: '#FBF5E4',
   warmLight: '#F7DCA8',
@@ -99,10 +99,18 @@ export const C = {
   glassWarm: '#F2C879',
   glassDeep: '#7FA3B0',
   brickPale: '#C07B5F',
-  platformWarm: '#D9CDB4',
+  platformWarm: '#CDBB9E',
   ballastPale: '#B3A48F',
-  hedgeDeep: '#47603F',
+  hedgeDeep: '#37512F',
   shadowWarm: 'rgba(74, 52, 32, 0.18)',
+  // Second pass: meadow / field tones so the ground plane is one graded
+  // landscape, not sky showing through under the hills.
+  meadowFar: '#9DBA86',
+  meadow: '#7FA465',
+  meadowNear: '#678C52',
+  fieldGold: '#C2B078',
+  fieldPale: '#A8BE7E',
+  hedgerow: '#4A6B3E',
 } as const;
 
 /** Ink at a given opacity, for shadow fills. */

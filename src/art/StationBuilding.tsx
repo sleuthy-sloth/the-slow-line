@@ -33,12 +33,12 @@ export function StationBuilding({
 }: StationProps) {
   const sag = state === 'broken';
   const roofY = sag ? 6 : 0;
-  const wall = state === 'broken' ? '#7E8A74' : C.stationGreen;
+  const wall = state === 'broken' ? '#71806A' : C.stationGreen;
 
   return (
     <g filter="url(#cutShadow)">
       {/* Grounding shadow */}
-      <ellipse cx="205" cy="254" rx="235" ry="13" fill={ink(0.16)} />
+      <ellipse cx="215" cy="256" rx="250" ry="14" fill={ink(0.22)} /><ellipse cx="205" cy="253" rx="215" ry="9" fill={ink(0.18)} />
 
       {/* Building mass */}
       <path
@@ -51,6 +51,9 @@ export function StationBuilding({
         fill="url(#weatherboard)"
         opacity={sag ? 0.55 : 0.8}
       />
+      <path d={`M 0 40 L 0 250 L 400 250 L 400 40 L 200 ${sag ? -18 : -34} Z`} fill="url(#wallGrad)" />
+      {/* Ambient occlusion where wall meets plinth and under the eaves */}
+      <rect x="0" y="182" width="400" height="16" fill={ink(0.16)} />
       {/* Sunlit right face, shaded left gable */}
       <path
         d={`M ${sag ? 210 : 200} ${sag ? -18 : -34} L 400 40 L 400 250 L 210 250 Z`}
@@ -93,7 +96,7 @@ export function StationBuilding({
       {/* Roof: tiled slopes, ridge caps, eaves shadow */}
       <path
         d={`M -22 ${54 + roofY} L 200 ${-44 + roofY} L 422 ${54 + roofY} L 422 ${70 + roofY} L 200 ${-28 + roofY} L -22 ${70 + roofY} Z`}
-        fill={C.roof}
+        fill="url(#roofGrad)"
       />
       <path
         d={`M -22 ${54 + roofY} L 200 ${-44 + roofY} L 422 ${54 + roofY} L 422 ${70 + roofY} L 200 ${-28 + roofY} L -22 ${70 + roofY} Z`}
