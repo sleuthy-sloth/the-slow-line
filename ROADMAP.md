@@ -1,0 +1,80 @@
+# The Slow Line — roadmap
+
+Feature tickets for the game, in order. 0 of 6 done.
+Tickets are listed as the app's roadmap holds them, with the same ids and
+statuses.
+
+| # | id | status | icon | title |
+|---|---|---|---|---|
+| 1 | a7de245a | pending | four seasons tree | Make the year turn: seasons instead of days 1–14 |
+| 2 | 9d846e3e | pending | striped market stall | Bring the village fete and rail-replacement bus into the diorama |
+| 3 | 51c81d29 | pending | sealed letter envelope | Give each regular a story chain with requests |
+| 4 | 29c18079 | pending | shop counter with till | Put Priya and Bert behind their counters |
+| 5 | fe4649f6 | pending | open book with bookmark | Add the station's lending shelf and returns |
+| 6 | a7916936 | pending | cottages along a lane | Let the town visibly change as stamps come in |
+
+## 1. Make the year turn: seasons instead of days 1–14 — pending
+
+Icon: four seasons tree.
+
+Replace the fixed 14-day slice with a rolling year of 28-day seasons (Spring,
+Summer, Autumn, Winter). Each season has its own weather pool (snow in Winter,
+drizzle in Spring), its own decor listings, and some restores and stamps only
+become possible in the right season. The calendar in the journal should show the
+whole year and mark the final day of each season as a fete or holiday. The game
+must never end on day 14 any more; it keeps going until the player chooses to
+stop.
+
+## 2. Bring the village fete and rail-replacement bus into the diorama — pending
+
+Icon: striped market stall.
+
+Make the events visible, not just numbers. On a fete day, add a row of striped
+stalls, bunting and a brass band stand to the zone scenery, and on a
+rail-replacement bus day park a red bus at the halt. Event props should fade in
+when the day starts and be gone the next morning. Each event should also change
+which passengers come and what they wear.
+
+## 3. Give each regular a story chain with requests — pending
+
+Icon: sealed letter envelope.
+
+Each of Agnes, Tom and Nell (and later Priya and Bert) gets a short chain of two
+or three story beats that only move forward when you do what they ask: stock a
+particular trade for a day, restore a named piece of the station, or save a
+specific item for them. Their requests appear as letters in the journal, mark
+themselves done when satisfied, and each completed request gives a postcard and a
+small change to the village. A regular who is half-way through a chain should
+mention it in their greeting.
+
+## 4. Put Priya and Bert behind their counters — pending
+
+Icon: shop counter with till.
+
+Once a shop is leased, its keeper appears in that zone's diorama, behind the
+counter, with their own greeting bubble and a daily order (for example three
+Refreshment sales or two Reading sales to the right passenger). Serving the order
+earns a small bonus and a line of dialogue; missing it costs nothing. The keeper
+should be drawn in the same paper-cut style with a distinguishing silhouette,
+and the zone art should change to show the shop open.
+
+## 5. Add the station's lending shelf and returns — pending
+
+Icon: open book with bookmark.
+
+Add a lending shelf stock item that parts with a book for a day instead of
+selling it: a passenger who wants Reading takes it as a loan, it leaves the
+shelf, and a few days later it comes back with a chance of a bookmark or a note
+inside. The lending shelf shows in the station panel with what is out on loan
+and how long until it returns.
+
+## 6. Let the town visibly change as stamps come in — pending
+
+Icon: cottages along a lane.
+
+Make the village around the halt redraw itself as the station revives: fixed
+weeds, mended fences, a painted bench and lit windows along the lane, and new
+flowers behind the hedge. Each station stamp should unlock one change that stays
+for the rest of the save. The lane and village backdrop should be drawn as
+separate cut-paper layers behind the station, and the before-and-after should be
+clear on the morning after a stamp is earned.

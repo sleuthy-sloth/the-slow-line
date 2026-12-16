@@ -94,5 +94,6 @@ is HTML over the same 16:9 frame so the words stay legible on a phone.
 
 ## Not in this slice (next)
 
-A full year of seasons, romances between the cast, more stock per trade, more
-zones, more restores, and the town visibly changing season to season.
+See `ROADMAP.md` for the six tickets that come next: a full year of seasons,
+visible events in the diorama, story chains for the regulars, keepers behind the
+shop counters, the lending shelf, and the town changing with your stamps.
