@@ -14,6 +14,7 @@ import { SHOP_BY_ID } from './content/shops';
 import { STOCK_BY_ID } from './content/stock';
 import { STAMP_BY_ID } from './content/stamps';
 import { dailyRent, dailyUpkeep } from './ledger';
+import { newGame } from './save';
 
 export type Phase = 'title' | 'morning' | 'zone' | 'evening' | 'finale';
 
@@ -183,10 +184,14 @@ export function reducer(state: GameState, action: Action): GameState {
         fresh.push(p);
       }
 
+      // The very first train anyone stops for is worth a stamp.
+      const firstTrain = !save.stamps.includes('first-train');
+
       return {
         ...state,
         save: {
           ...save,
+          stamps: firstTrain ? [...save.stamps, 'first-train'] : save.stamps,
           saves: {
             ...day,
             trainIndex: day.trainIndex + 1,
@@ -194,7 +199,9 @@ export function reducer(state: GameState, action: Action): GameState {
             passengers: [...day.passengers, ...fresh],
           },
         },
-        notice: `Train ${day.trainIndex + 1} of ${day.trains} in.`,
+        notice: firstTrain
+          ? 'The first train stops here. That is the first stamp in the book.'
+          : `Train ${day.trainIndex + 1} of ${day.trains} in.`,
       };
     }
 
@@ -394,23 +401,25 @@ export function reducer(state: GameState, action: Action): GameState {
     case 'NEXT_DAY': {
       const save = state.save;
       const nextDay = (save.saves?.day ?? save.day) + 1;
-      const beaten = save.beats.includes('last-train');
 
-      if (nextDay > RULES.finalDay || beaten) {
-        return {
-          ...state,
-          save: { ...save, ending: true, day: nextDay, saves: null },
-          phase: 'finale',
-          summary: null,
-        };
-      }
-
-      return checkBeats({
+      // Fire any story beat due on the new morning (including the last-train
+      // beat, which is what turns day 14 into the ending).
+      let next: GameState = checkBeats({
         ...state,
         save: { ...save, day: nextDay, saves: null },
         phase: 'morning',
         summary: null,
       });
+
+      if (nextDay > RULES.finalDay || next.save.beats.includes('last-train')) {
+        next = {
+          ...next,
+          save: { ...next.save, ending: true, day: nextDay, saves: null },
+          phase: 'finale',
+        };
+      }
+
+      return next;
     }
 
     case 'BUY_STOCK': {

@@ -22,7 +22,7 @@ import { PortraitMedallion, StampPlate, Postcard } from './icons';
 export function TitleScreen({ send, hasSave }: { send: (a: Action) => void; hasSave: boolean }) {
   return (
     <div className="screen titlescreen">
-      <div className="stage-wrap">
+      <div className="frame">
         <Stage>
           <ArtDefs />
           <rect width="1600" height="900" fill="url(#skyGradient)" />
@@ -59,9 +59,8 @@ export function TitleScreen({ send, hasSave }: { send: (a: Action) => void; hasS
           </g>
           <PaperOverlay width={1600} height={900} />
         </Stage>
-      </div>
 
-      <div className="title-copy">
+        <div className="title-copy">
         <div className="title-kicker">A quiet game about a shut-down halt</div>
         <h1 className="title-text">The Slow Line</h1>
         <p className="title-sub">
@@ -82,6 +81,7 @@ export function TitleScreen({ send, hasSave }: { send: (a: Action) => void; hasS
           </button>
         </div>
         <div className="title-note">Fourteen days, in the slice. Plays offline.</div>
+        </div>
       </div>
     </div>
   );

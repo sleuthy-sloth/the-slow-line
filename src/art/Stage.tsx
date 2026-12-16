@@ -11,23 +11,25 @@ export const STAGE_H = 900;
 
 export function Stage({
   children,
+  overlay,
   className,
-  onClick,
 }: {
   children: ReactNode;
+  /** HTML that sits in the same 16:9 box as the diorama (bubbles, chrome). */
+  overlay?: ReactNode;
   className?: string;
-  onClick?: () => void;
 }) {
   return (
-    <div className={`stage ${className ?? ''}`} onClick={onClick}>
+    <div className={`stage ${className ?? ''}`}>
       <svg
         className="stage-svg"
         viewBox={`0 0 ${STAGE_W} ${STAGE_H}`}
-        preserveAspectRatio="xMidYMid slice"
+        preserveAspectRatio="none"
         role="presentation"
       >
         {children}
       </svg>
+      {overlay && <div className="stage-overlay">{overlay}</div>}
     </div>
   );
 }

@@ -1,24 +1,26 @@
-import { useMemo, type ReactNode } from 'react';
-import { C, ink } from '../art/palette';
+import type { ReactNode } from 'react';
+import { STAGE_H, STAGE_W } from '../art/Stage';
 
 /**
  * A cloud-shaped speech/thought bubble, as in the reference: a wobbly white
- * blob with a tail pointing at whoever is speaking. Text inside stays left
- * aligned and comfortable.
+ * blob with a tail pointing at whoever is speaking. HTML rather than SVG so
+ * the words stay legible on a phone.
  */
 export function Bubble({
   children,
+  x = 0,
+  y = 0,
   width = 200,
   height = 78,
-  tail = 'down',
   tone = 'reference',
   rotate = -1,
   className,
   onClick,
-  x = 0,
-  y = 0,
 }: {
   children?: ReactNode;
+  /** Position and size in diorama units (1600 × 900). */
+  x?: number;
+  y?: number;
   width?: number;
   height?: number;
   tail?: 'down' | 'left' | 'right' | 'none';
@@ -26,54 +28,22 @@ export function Bubble({
   rotate?: number;
   className?: string;
   onClick?: () => void;
-  x?: number;
-  y?: number;
 }) {
-  const w = width;
-  const h = height;
-  const r = Math.min(w, h) * 0.42;
-
-  const d = useMemo(() => {
-    const t = 1.6;
-    return [
-      `M ${r} ${t}`,
-      `Q ${w * 0.32} ${-t * 1.8}, ${w * 0.58} ${t * 0.6}`,
-      `Q ${w * 0.84} ${-t * 1.2}, ${w - r} ${t * 0.8}`,
-      `Q ${w + t} ${h * 0.3}, ${w - t * 0.6} ${h * 0.56}`,
-      `Q ${w + t * 1.6} ${h - r * 0.6}, ${w - r * 0.7} ${h - t * 0.6}`,
-      tail === 'down'
-        ? `L ${w * 0.24} ${h - t * 0.2} L ${w * 0.2} ${h + h * 0.26} L ${w * 0.42} ${h - t}`
-        : `Q ${w * 0.6} ${h + t} ${(w - r) * 0.6} ${h - t * 0.4}`,
-      `Q ${w * 0.28} ${h + t * 1.3}, ${r} ${h - t * 0.5}`,
-      `Q ${-t} ${h * 0.68}, ${t * 0.8} ${h * 0.4}`,
-      `Q ${-t * 1.4} ${r * 0.8}, ${r} ${t}`,
-      'Z',
-    ].join(' ');
-  }, [w, h, r, tail]);
-
   return (
-    <g transform={`translate(${x} ${y}) rotate(${rotate} ${w / 2} ${h / 2})`} className={className}>
-      <g filter="url(#bubbleShadow)" onClick={onClick} style={onClick ? { cursor: 'pointer' } : undefined}>
-        <path
-          d={d}
-          fill={tone === 'muted' ? C.paperDeep : C.paper}
-          stroke={ink(0.06)}
-          strokeWidth="1.2"
-        />
-        {tail === 'left' && (
-          <path d={`M -2 ${h * 0.52} L -h * 0.3 ${h * 0.7} L ${t * 3} ${h * 0.72} Z`} fill={C.paper} />
-        )}
-      </g>
-      <foreignObject
-        x={r * 0.55}
-        y={h * 0.14}
-        width={w - r * 1.1}
-        height={h * 0.78}
-        pointerEvents={onClick ? 'none' : 'auto'}
-      >
-        <div className="bubble-content">{children}</div>
-      </foreignObject>
-    </g>
+    <div
+      className={`bubble bubble-${tone} ${onClick ? 'bubble-click' : ''} ${className ?? ''}`}
+      style={{
+        left: `${(x / STAGE_W) * 100}%`,
+        top: `${(y / STAGE_H) * 100}%`,
+        width: `${(width / STAGE_W) * 100}%`,
+        minHeight: `${(height / STAGE_H) * 100}%`,
+        transform: `rotate(${rotate}deg)`,
+      }}
+      onClick={onClick}
+      role={onClick ? 'button' : undefined}
+    >
+      <div className="bubble-inner">{children}</div>
+    </div>
   );
 }
 

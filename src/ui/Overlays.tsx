@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Action, GameState } from '../sim/reducer';
-import type { Trade } from '../sim/types';
+import type { Trade, ZoneId } from '../sim/types';
 import { RULES, shelfCount, sellChance, shelfItems } from '../sim/rules';
 import { STOCK_BY_ID } from '../sim/content/stock';
 import { DECOR, DECOR_BY_ID } from '../sim/content/decor';
@@ -420,7 +420,7 @@ export function LeaseOverlay({ state, send }: { state: GameState; send: (a: Acti
 export function VillageOverlay({ state, send }: { state: GameState; send: (a: Action) => void }) {
   const save = state.save;
   const day = save.saves;
-  const zoneIds: (keyof typeof ZONE_BY_ID)[] = ['platform', 'waiting-room', 'goods-yard'];
+  const zoneIds: ZoneId[] = ['platform', 'waiting-room', 'goods-yard'];
 
   return (
     <div className="overlay overlay-village">

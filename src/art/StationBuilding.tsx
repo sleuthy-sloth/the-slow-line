@@ -1,4 +1,4 @@
-import { C, ink } from '../palette';
+import { C, ink } from './palette';
 
 export interface StationProps {
   /** How far the building has been brought back. */

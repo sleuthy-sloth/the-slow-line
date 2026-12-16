@@ -108,10 +108,49 @@ export function ZoneScreen({
 
   const trading = ['reading', 'refreshment', 'comfort', 'souvenir'] as Trade[];
 
+  // Speech bubbles live in an HTML layer over the diorama so their words stay
+  // legible at any screen size.
+  const bubbles = active.map((p, i) => {
+    const spot = 760 + ((i * 47) % 420);
+    const x = Math.min(Math.max(spot - 80, 150), 1180);
+    const y = 300 + (i % 2) * 30;
+    const talking = p.state === 'enquiring';
+    return (
+      <Bubble
+        key={p.id}
+        x={x}
+        y={y}
+        width={talking ? 270 : 190}
+        height={talking ? 130 : 78}
+        rotate={(i % 2 === 0 ? -1 : 1) * 1.6}
+        onClick={() => {
+          if (talking) send({ type: 'OPEN_ENQUIRY', passengerId: p.id });
+          else send({ type: 'BROWSE', passengerId: p.id });
+        }}
+      >
+        {talking && p.enquiry ? (
+          <div className="bubble-wants">
+            <div className="bubble-lead">{p.enquiry.bubble}</div>
+            <div className="bubble-ask">
+              {p.enquiry.wants.map((wnt) => `“${wnt.says}”`).join(' · ')}
+            </div>
+            <div className="bubble-cta">Tap to recommend something</div>
+          </div>
+        ) : (
+          <div className="bubble-idle">
+            <span className="bubble-dots">···</span>
+            <TradeBadge trade={p.trade} size={34} />
+            {p.stack.length > 0 && <span className="bubble-count">{p.stack.length}</span>}
+          </div>
+        )}
+      </Bubble>
+    );
+  });
+
   return (
     <div className="screen zonescreen">
-      <div className="stage-wrap">
-        <Stage>
+      <div className="frame">
+        <Stage overlay={bubbles}>
           <ArtDefs />
           {zone.id === 'platform' && (
             <PlatformZone weather={day.weather} restore={restore} cat={cat} />
@@ -154,53 +193,11 @@ export function ZoneScreen({
             })}
           </g>
 
-          {/* Speech bubbles over each passenger */}
-          {active.map((p, i) => {
-            const spot = 760 + ((i * 47) % 420);
-            const x = Math.min(Math.max(spot - 60, 190), 1220);
-            const y = 360 + (i % 2) * 26;
-            const talking = p.state === 'enquiring';
-            return (
-              <Bubble
-                key={p.id}
-                x={x}
-                y={y}
-                width={talking ? 250 : 168}
-                height={talking ? 116 : 74}
-                rotate={(i % 2 === 0 ? -1 : 1) * 1.6}
-                tone={talking ? 'reference' : 'reference'}
-                onClick={() => {
-                  if (talking) send({ type: 'OPEN_ENQUIRY', passengerId: p.id });
-                  else send({ type: 'BROWSE', passengerId: p.id });
-                }}
-              >
-                {talking && p.enquiry ? (
-                  <div className="bubble-wants">
-                    <div className="bubble-lead">{p.enquiry.bubble}</div>
-                    <div className="bubble-ask">
-                      {p.enquiry.wants.map((wnt) => `“${wnt.says}”`).join(' · ')}
-                    </div>
-                    <div className="bubble-cta">Tap to recommend something</div>
-                  </div>
-                ) : (
-                  <div className="bubble-idle">
-                    <span className="bubble-dots">···</span>
-                    <TradeBadge trade={p.trade} size={30} />
-                    {p.stack.length > 0 && (
-                      <span className="bubble-count">{p.stack.length}</span>
-                    )}
-                  </div>
-                )}
-              </Bubble>
-            );
-          })}
-
           <PaperOverlay width={1600} height={900} />
         </Stage>
-      </div>
 
-      {/* ------------------------------------------------------------- Chrome */}
-      <div className="chrome">
+        {/* ----------------------------------------------------------- Chrome */}
+        <div className="chrome">
         {/* Top-left: weather and stamp cards */}
         <div className="tl">
           <div className="chip chip-weather">
@@ -290,6 +287,7 @@ export function ZoneScreen({
         </div>
 
         {state.notice && <div className="toast">{state.notice}</div>}
+        </div>
       </div>
     </div>
   );
