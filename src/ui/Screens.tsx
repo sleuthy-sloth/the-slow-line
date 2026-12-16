@@ -1,0 +1,472 @@
+import type { Action, GameState } from '../sim/reducer';
+import { RULES } from '../sim/rules';
+import { ZONES } from '../sim/content/zones';
+import { STAMPS } from '../sim/content/stamps';
+import { POSTCARDS } from '../sim/content/postcards';
+import { CHARACTERS } from '../sim/content/characters';
+import { STOCK, STOCK_BY_ID } from '../sim/content/stock';
+import { EVENTS, EVENT_BY_ID } from '../sim/content/events';
+import { WEATHER } from '../sim/content/weather';
+import { SHOPS } from '../sim/content/shops';
+import { DECOR } from '../sim/content/decor';
+import { dayRng, pickN } from '../sim/rng';
+import { Stage } from '../art/Stage';
+import { ArtDefs, PaperOverlay } from '../art/defs';
+import { StationBuilding } from '../art/StationBuilding';
+import { Figure } from '../art/Crowd';
+import { Tag } from './Bubble';
+import { PortraitMedallion, StampPlate, Postcard } from './icons';
+
+/* ------------------------------------------------------------------ Title */
+
+export function TitleScreen({ send, hasSave }: { send: (a: Action) => void; hasSave: boolean }) {
+  return (
+    <div className="screen titlescreen">
+      <div className="stage-wrap">
+        <Stage>
+          <ArtDefs />
+          <rect width="1600" height="900" fill="url(#skyGradient)" />
+          <path
+            d="M -60 560 C 200 470, 520 560, 780 510 C 1040 462, 1320 540, 1680 500 L 1680 900 L -60 900 Z"
+            fill="#A8BFA0"
+          />
+          <path
+            d="M -60 640 C 260 590, 560 660, 880 624 C 1160 592, 1400 640, 1680 616 L 1680 900 L -60 900 Z"
+            fill="#8FA97E"
+          />
+          <rect x="-40" y="760" width="1680" height="140" fill="#9C8E7E" />
+          <g transform="translate(470 330) scale(1.55)">
+            <StationBuilding state="broken" />
+          </g>
+          <g opacity="0.9">
+            <Figure
+              x={300}
+              y={820}
+              scale={1.2}
+              colors={{ hair: '#6B4A32', coat: '#5A8BA6', skin: '#E8C3A4' }}
+              pose={0}
+              facing={1}
+            />
+            <Figure
+              x={1380}
+              y={828}
+              scale={1.15}
+              colors={{ hair: '#3B2C24', coat: '#8C6BA8', skin: '#F0D2B8' }}
+              pose={0}
+              facing={-1}
+              hasHat
+            />
+          </g>
+          <PaperOverlay width={1600} height={900} />
+        </Stage>
+      </div>
+
+      <div className="title-copy">
+        <div className="title-kicker">A quiet game about a shut-down halt</div>
+        <h1 className="title-text">The Slow Line</h1>
+        <p className="title-sub">
+          One platform. One stove to light. Take the spare key from Agnes and see what a
+          village does when its station comes back.
+        </p>
+        <div className="title-actions">
+          {hasSave && (
+            <button className="btn btn-green btn-big" onClick={() => send({ type: 'CONTINUE' })}>
+              Take up where you left off
+            </button>
+          )}
+          <button
+            className="btn btn-brass btn-big"
+            onClick={() => send({ type: 'NEW_GAME', seed: Date.now() })}
+          >
+            {hasSave ? 'Start again' : 'Take the keys'}
+          </button>
+        </div>
+        <div className="title-note">Fourteen days, in the slice. Plays offline.</div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Morning */
+
+export interface Classified {
+  itemId: string;
+  qty: number;
+  price: number;
+  discounted: boolean;
+}
+
+/** Today's classified listings: boxes of stock at the day's prices. */
+export function listingsForDay(seed: number, day: number): Classified[] {
+  const rng = dayRng(seed, day * 131 + 7);
+  const picks = pickN(rng, STOCK, 5);
+  return picks.map((item, i) => {
+    const qty = i === 0 ? 4 : 3;
+    const discounted = i < 2;
+    const price = Math.max(1, Math.round(item.buy * qty * (discounted ? 0.85 : 1)));
+    return { itemId: item.id, qty, price, discounted };
+  });
+}
+
+export function decorListingForDay(seed: number, day: number, owned: string[]) {
+  const rng = dayRng(seed, day * 97 + 3);
+  const pool = DECOR.filter((d) => !owned.includes(d.id));
+  if (pool.length === 0) return null;
+  if (day % 3 === 0) return null;
+  return pickN(rng, pool, 1)[0];
+}
+
+export function MorningScreen({ state, send }: { state: GameState; send: (a: Action) => void }) {
+  const save = state.save;
+  const day = save.day;
+  const prev = save.saves;
+  const weather = WEATHER[prev?.weather ?? 'overcast'];
+  const tomorrow = WEATHER[prev?.tomorrowWeather ?? 'overcast'];
+  const event = prev?.eventId ? EVENT_BY_ID[prev.eventId] : null;
+  const listings = listingsForDay(save.seed, day);
+  const decorOffer = decorListingForDay(save.seed, day, save.decor);
+  const pendingShop = SHOPS.find(
+    (s) => save.shops[s.id] !== undefined && !save.shops[s.id] && day >= s.unlockDay
+  );
+
+  return (
+    <div className="screen morningscreen">
+      <div className="newspaper">
+        <div className="masthead">
+          <div className="masthead-side">
+            <span>No. {day}</span>
+            <span>{weather.label}</span>
+          </div>
+          <h2 className="masthead-title">The Hollybush Notice</h2>
+          <div className="masthead-side right">
+            <span>Day {day} of {RULES.finalDay}</span>
+            <span>{save.purse} in the tin</span>
+          </div>
+        </div>
+        <div className="masthead-rule" />
+
+        <div className="np-cols">
+          <article className="np-col np-weather">
+            <Tag tone="blue">Weather</Tag>
+            <p>
+              <b>Today:</b> {weather.label.toLowerCase()}. {weather.note}
+            </p>
+            <p>
+              <b>Tomorrow:</b> {tomorrow.label.toLowerCase()}.
+            </p>
+          </article>
+
+          <article className="np-col np-news">
+            <Tag tone="gold">The Week In Hollybush</Tag>
+            {event ? (
+              <>
+                <h4>{event.name}</h4>
+                <p>{event.blurb}</p>
+              </>
+            ) : (
+              <p>
+                A quiet day on the parish. Nothing in the diary; the hedge remains
+                unaddressed.
+              </p>
+            )}
+            <p className="np-small">
+              {CHARACTERS.filter((c) => save.met.includes(c.id))
+                .map((c) => c.name.split(' ')[0])
+                .join(' · ') || 'You have not been introduced to anybody yet.'}
+            </p>
+          </article>
+
+          <article className="np-col np-stamps">
+            <Tag tone="gold">Stamps</Tag>
+            <div className="stamp-row">
+              {STAMPS.map((s) => (
+                <span
+                  key={s.id}
+                  className={`stamp-mini ${save.stamps.includes(s.id) ? 'on' : ''}`}
+                >
+                  {s.name}
+                </span>
+              ))}
+            </div>
+            <p className="np-small">
+              {save.postcards.length} postcard{save.postcards.length === 1 ? '' : 's'} in the
+              journal.
+            </p>
+            <button
+              className="btn btn-paper"
+              onClick={() => send({ type: 'OVERLAY', overlay: 'book' })}
+            >
+              Open the journal
+            </button>
+          </article>
+        </div>
+
+        <div className="masthead-rule" />
+
+        <div className="classifieds">
+          <h3 className="classifieds-title">Classifieds</h3>
+          <div className="listing-row">
+            {listings.map((l) => {
+              const item = STOCK_BY_ID[l.itemId];
+              return (
+                <div className="listing" key={l.itemId}>
+                  <div
+                    className="listing-head"
+                    style={{ background: `var(--trade-${item.trade})` }}
+                  >
+                    {item.trade}
+                  </div>
+                  <div className="listing-body">
+                    <div className="listing-name">{item.name}</div>
+                    <p className="listing-pitch">{item.pitch}</p>
+                    <div className="listing-meta">
+                      {item.maker} · {item.year}
+                    </div>
+                    <div className="listing-buy">
+                      <span className="listing-qty">{l.qty} for</span>
+                      <span className="listing-price">{l.price}</span>
+                      <button
+                        className="btn btn-brass btn-sm"
+                        disabled={save.purse < l.price}
+                        onClick={() =>
+                          send({
+                            type: 'BUY_BOX',
+                            itemId: l.itemId,
+                            qty: l.qty,
+                            price: l.price,
+                          })
+                        }
+                      >
+                        Buy
+                      </button>
+                    </div>
+                    {l.discounted && <span className="listing-tag">This week only</span>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {decorOffer && (
+            <div className="listing listing-decor">
+              <div className="listing-head" style={{ background: 'var(--station-green)' }}>
+                For the station
+              </div>
+              <div className="listing-body">
+                <div className="listing-name">{decorOffer.name}</div>
+                <p className="listing-pitch">{decorOffer.blurb}</p>
+                <div className="listing-meta">{decorOffer.effect}</div>
+                <div className="listing-buy">
+                  <span className="listing-price">{decorOffer.cost}</span>
+                  <button
+                    className="btn btn-brass btn-sm"
+                    disabled={save.purse < decorOffer.cost}
+                    onClick={() => send({ type: 'BUY_DECOR', decorId: decorOffer.id })}
+                  >
+                    Buy
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <button
+            className="btn btn-paper"
+            onClick={() => send({ type: 'OVERLAY', overlay: 'workshop' })}
+          >
+            The workshop (decor still to restore)
+          </button>
+        </div>
+      </div>
+
+      <div className="open-panel">
+        <Tag tone="blue">Where will you open?</Tag>
+        <p className="open-lead">
+          Each part of the station draws its own crowd. You will have to find out who they
+          are.
+        </p>
+        {ZONES.filter((z) => save.zones.includes(z.id)).map((z) => (
+          <button
+            key={z.id}
+            className="zone-open"
+            onClick={() => send({ type: 'START', zone: z.id })}
+          >
+            <div className="zone-open-head">
+              <span className="zone-open-name">{z.name}</span>
+              <span className="zone-open-fee">{z.fee > 0 ? `Fee ${z.fee}` : 'No fee'}</span>
+            </div>
+            <p className="zone-open-blurb">{z.blurb}</p>
+            <div className="zone-open-foot">
+              <span>{z.trains} trains today</span>
+              <span>
+                {z.crowding[0]}–{z.crowding[1]} people a train
+              </span>
+            </div>
+          </button>
+        ))}
+        {pendingShop && (
+          <button
+            className="btn btn-paper"
+            onClick={() => send({ type: 'OVERLAY', overlay: 'lease' })}
+          >
+            Somebody has asked about the old ticket hall…
+          </button>
+        )}
+        <div className="open-foot">
+          {EVENTS.length > 0 && <span>Events sale from time to time.</span>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Evening */
+
+export function EveningScreen({ state, send }: { state: GameState; send: (a: Action) => void }) {
+  const summary = state.summary;
+  if (!summary) return null;
+  const save = state.save;
+  const day = save.saves;
+
+  return (
+    <div className="screen eveningscreen">
+      <div className="ledger">
+        <div className="ledger-head">
+          <span className="ledger-kicker">The day is done</span>
+          <h2 className="ledger-day">Day {summary.day}</h2>
+        </div>
+
+        <div className="ledger-rows">
+          <div className="ledger-row ledger-total">
+            <span>Takings</span>
+            <span>+{summary.takings}</span>
+          </div>
+          {day?.takings.map((t) => (
+            <div className="ledger-row ledger-sub" key={t.trade}>
+              <span>
+                {t.trade} × {t.count}
+              </span>
+              <span>+{t.amount}</span>
+            </div>
+          ))}
+          <div className="ledger-rule" />
+          <div className="ledger-row">
+            <span>Station upkeep</span>
+            <span>−{summary.upkeep}</span>
+          </div>
+          <div className="ledger-row">
+            <span>Shop rent</span>
+            <span>−{summary.rent}</span>
+          </div>
+          <div className="ledger-row">
+            <span>Zone fee</span>
+            <span>−{summary.fee}</span>
+          </div>
+          <div className="ledger-rule" />
+          <div className={`ledger-row ledger-net ${summary.net >= 0 ? 'good' : 'bad'}`}>
+            <span>For the day</span>
+            <span>
+              {summary.net >= 0 ? '+' : ''}
+              {summary.net}
+            </span>
+          </div>
+          <div className="ledger-row ledger-purse">
+            <span>In the tin</span>
+            <span>{save.purse}</span>
+          </div>
+        </div>
+
+        <div className="ledger-stats">
+          <div>
+            <b>{summary.served}</b>
+            <span>Served</span>
+          </div>
+          <div>
+            <b>{summary.perfects}</b>
+            <span>Just the ticket</span>
+          </div>
+          <div>
+            <b>{summary.enquiries}</b>
+            <span>Asked for help</span>
+          </div>
+        </div>
+
+        <div className="ledger-actions">
+          <button className="btn btn-green btn-big" onClick={() => send({ type: 'NEXT_DAY' })}>
+            Tomorrow morning
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------------- Finale */
+
+export function FinaleScreen({ state, restart }: { state: GameState; restart: () => void }) {
+  const save = state.save;
+  const earned = STAMPS.filter((s) => save.stamps.includes(s.id));
+  const met = CHARACTERS.filter((c) => save.met.includes(c.id));
+
+  return (
+    <div className="screen finalescreen">
+      <div className="finale-card">
+        <div className="finale-kicker">The 14:10 has gone through</div>
+        <h2 className="finale-title">Hollybush Halt is open again</h2>
+        <p className="finale-lead">
+          Fourteen days of trains. {save.purse} in the tin, {earned.length} station stamps
+          and {met.length} {met.length === 1 ? 'neighbour' : 'neighbours'} who know your
+          name.
+        </p>
+
+        <div className="finale-section">
+          <div className="finale-h">The station stamps</div>
+          <div className="finale-stamps">
+            {STAMPS.map((s) => (
+              <div
+                key={s.id}
+                className={`finale-stamp ${save.stamps.includes(s.id) ? 'on' : ''}`}
+              >
+                <StampPlate name={s.station} size={48} />
+                <span>{s.name}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="finale-section">
+          <div className="finale-h">Postcards kept</div>
+          <div className="finale-postcards">
+            {POSTCARDS.map((p) => (
+              <div
+                key={p.id}
+                className={`finale-postcard ${save.postcards.includes(p.id) ? 'on' : ''}`}
+              >
+                <Postcard tint={p.tint} from={p.from} place={p.place} size={104} />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="finale-section">
+          <div className="finale-h">Who you know</div>
+          <div className="finale-people">
+            {CHARACTERS.map((c) => (
+              <div
+                key={c.id}
+                className={`finale-person ${save.met.includes(c.id) ? 'on' : ''}`}
+              >
+                <PortraitMedallion colors={c.colors} silhouette={c.silhouette} size={62} />
+                <span>{save.met.includes(c.id) ? c.name : 'Not yet met'}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <button className="btn btn-brass btn-big" onClick={restart}>
+          Start the year again
+        </button>
+      </div>
+    </div>
+  );
+}

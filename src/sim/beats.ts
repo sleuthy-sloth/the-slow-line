@@ -1,0 +1,136 @@
+import type { Beat, Save } from './types';
+
+/**
+ * The slice's story: three villagers, three unlocks, and a finale.
+ * Beats are declarative so the store can evaluate them each morning and after
+ * each train clears.
+ */
+export const BEATS: Beat[] = [
+  {
+    id: 'agnes-first',
+    characterId: 'agnes',
+    day: 1,
+    lines: [
+      {
+        who: 'Agnes',
+        text: 'You must be the new one. I ran this halt for thirty-one years, and I have been waiting a fortnight for somebody to come and sweep it.',
+      },
+      {
+        who: 'Agnes',
+        text: 'Here is the spare key to the waiting room. The stove works if you are patient with the flue. Do not let the draught get the better of you.',
+      },
+      {
+        who: 'You',
+        text: 'I will start with the bench. Then work outwards.',
+      },
+      {
+        who: 'Agnes',
+        text: 'That is the first sensible thing anybody has said to me since 1951.',
+      },
+    ],
+    postcard: 'agnes-key',
+    unlockZone: 'waiting-room',
+  },
+  {
+    id: 'waiting-room-first-sale',
+    day: 3,
+    requires: (s: Save) => s.zones.includes('waiting-room'),
+    lines: [
+      {
+        who: 'Nell',
+        text: 'I have been keeping the urn warm in the waiting room out of pure stubbornness. You could sell from in there, you know.',
+      },
+      {
+        who: 'Nell',
+        text: 'Ten minutes to warm the flue, and tea after that. It is not complicated, this place. It has just been left.',
+      },
+    ],
+    postcard: 'nell-urn',
+    unlockShop: 'priya-bakery',
+    stamp: 'waiting-room-open',
+  },
+  {
+    id: 'tom-crates',
+    day: 4,
+    requires: (s: Save) => s.stamps.includes('first-train'),
+    lines: [
+      {
+        who: 'Tom',
+        text: 'Crates still come through here, government ones, on and off. Nobody has signed for them since the district office moved.',
+      },
+      {
+        who: 'Tom',
+        text: 'Open the shed, sell what the passengers want from it, and I will keep my mouth shut about the paperwork.',
+      },
+      {
+        who: 'You',
+        text: 'And if the district office asks?',
+      },
+      {
+        who: 'Tom',
+        text: 'Then we will both be very surprised.',
+      },
+    ],
+    postcard: 'tom-docket',
+    unlockZone: 'goods-yard',
+    stamp: 'goods-yard-open',
+  },
+  {
+    id: 'priya-opens',
+    day: 5,
+    requires: (s: Save) => !!s.shops['priya-bakery'],
+    lines: [
+      {
+        who: 'Priya',
+        text: 'Six o’clock, first batch out of the old ticket hall. Two for you every morning, whether you asked or not.',
+      },
+      {
+        who: 'Priya',
+        text: 'It is strange, having a counter again. Strange in the good way.',
+      },
+    ],
+    stamp: 'first-shop',
+    postcard: 'priya-hall',
+  },
+  {
+    id: 'village-notices',
+    day: 8,
+    requires: (s: Save) => s.decor.includes('notice-board') && s.decor.includes('station-clock'),
+    lines: [
+      {
+        who: 'Agnes',
+        text: 'The clock is right and the board is up. Do you understand what you have done to this village?',
+      },
+      { who: 'Agnes', text: 'People are waiting here on purpose. For the pleasure of it.' },
+    ],
+    postcard: 'village-thanks',
+  },
+  {
+    id: 'last-train',
+    day: 14,
+    lines: [
+      {
+        who: 'Agnes',
+        text: 'The last train will go through in a quarter-hour and the line is no longer mine to worry about.',
+      },
+      {
+        who: 'Agnes',
+        text: 'It is yours. Try to be here in the morning when the first one comes in. It is worth it.',
+      },
+      { who: 'You', text: 'I will be here.', },
+    ],
+    stamp: 'last-train',
+  },
+];
+
+/** Which beats are live today: past their day gate, requirement met, not yet fired. */
+export function pendingBeats(save: Save, day: number): Beat[] {
+  return BEATS.filter((b) => {
+    if (save.beats.includes(b.id)) return false;
+    if (b.day !== undefined && day < b.day) return false;
+    if (b.requires && !b.requires(save)) return false;
+    return true;
+  });
+}
+
+export const BEAT_BY_ID: Record<string, Beat> = Object.fromEntries(BEATS.map((b) => [b.id, b]));

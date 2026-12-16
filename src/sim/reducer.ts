@@ -1,0 +1,536 @@
+import type { DayState, Passenger, Save, Trade, ZoneId } from './types';
+import { RULES, listPrice, sellChance } from './rules';
+import { dayRng } from './rng';
+import {
+  attemptBrowse,
+  createDay,
+  passengersForTrain,
+  spawnPassenger,
+} from './day';
+import { GLIMMER_PERFECT, GLIMMER_PARTIAL, judgeEnquiry, makeEnquiry } from './match';
+import { pendingBeats } from './beats';
+import { DECOR, DECOR_BY_ID } from './content/decor';
+import { SHOP_BY_ID } from './content/shops';
+import { STOCK_BY_ID } from './content/stock';
+import { STAMP_BY_ID } from './content/stamps';
+import { dailyRent, dailyUpkeep } from './ledger';
+
+export type Phase = 'title' | 'morning' | 'zone' | 'evening' | 'finale';
+
+export interface DialogueState {
+  lines: { who: string; text: string }[];
+  index: number;
+  beatId: string;
+  npcName: string;
+}
+
+export interface GameState {
+  phase: Phase;
+  save: Save;
+  /** The enquiry sheet currently open, if any. */
+  enquiryFor: string | null;
+  dialogue: DialogueState | null;
+  /** Toast text, cleared by the next action. */
+  notice: string | null;
+  /** The evening summary, computed when the day closes. */
+  summary: {
+    day: number;
+    takings: number;
+    upkeep: number;
+    fee: number;
+    rent: number;
+    net: number;
+    served: number;
+    enquiries: number;
+    perfects: number;
+  } | null;
+  /** Which overlay is open over the diorama. */
+  overlay: 'none' | 'store' | 'book' | 'workshop' | 'lease' | 'village';
+}
+
+export const initialState = (save: Save): GameState => ({
+  phase: save.ending ? 'finale' : save.saves ? 'zone' : 'title',
+  save,
+  enquiryFor: null,
+  dialogue: null,
+  notice: null,
+  summary: null,
+  overlay: 'none',
+});
+
+export type Action =
+  | { type: 'NEW_GAME'; seed: number }
+  | { type: 'CONTINUE' }
+  | { type: 'BUY_BOX'; itemId: string; qty: number; price: number }
+  | { type: 'START'; zone: ZoneId }
+  | { type: 'SET_PHASE'; phase: Phase }
+  | { type: 'TRAIN' }
+  | { type: 'BROWSE'; passengerId: string }
+  | { type: 'OPEN_ENQUIRY'; passengerId: string }
+  | { type: 'CLOSE_ENQUIRY' }
+  | { type: 'RECOMMEND'; passengerId: string; itemId: string }
+  | { type: 'LEAVE'; passengerId: string }
+  | { type: 'CLOSE_UP' }
+  | { type: 'NEXT_DAY' }
+  | { type: 'BUY_STOCK'; itemId: string; qty: number }
+  | { type: 'SHELVE'; itemId: string; qty: number }
+  | { type: 'UNSHELVE'; itemId: string; qty: number }
+  | { type: 'BUY_DECOR'; decorId: string }
+  | { type: 'REMOVE_DECOR'; decorId: string }
+  | { type: 'LEASE_SHOP'; shopId: string }
+  | { type: 'ADVANCE_DIALOGUE' }
+  | { type: 'OVERLAY'; overlay: GameState['overlay'] }
+  | { type: 'TOGGLE_MUTE' }
+  | { type: 'NOTICE'; text: string | null }
+  | { type: 'RESTART' };
+
+/** Run any story beats that are now due, queueing the first for dialogue. */
+function checkBeats(state: GameState): GameState {
+  const day = state.save.saves?.day ?? state.save.day;
+  const due = pendingBeats(state.save, day);
+  if (due.length === 0) return state;
+
+  let save = { ...state.save };
+  const stamps = new Set(save.stamps);
+  const postcards = new Set(save.postcards);
+  const zones = new Set(save.zones);
+  const shops = { ...save.shops };
+
+  for (const beat of due) {
+    save.beats = [...save.beats, beat.id];
+    if (beat.stamp) stamps.add(beat.stamp);
+    if (beat.postcard) postcards.add(beat.postcard);
+    if (beat.unlockZone) zones.add(beat.unlockZone);
+    if (beat.unlockShop) shops[beat.unlockShop] = shops[beat.unlockShop] ?? false;
+    if (beat.characterId && !save.met.includes(beat.characterId)) {
+      save.met = [...save.met, beat.characterId];
+    }
+  }
+
+  save = { ...save, stamps: [...stamps], postcards: [...postcards], zones: [...zones] as ZoneId[], shops };
+
+  const first = due[0];
+  const npcName = first.lines[0]?.who ?? 'Hollybush';
+
+  return {
+    ...state,
+    save,
+    dialogue: { lines: first.lines, index: 0, beatId: first.id, npcName },
+  };
+}
+
+export function reducer(state: GameState, action: Action): GameState {
+  switch (action.type) {
+    case 'NEW_GAME': {
+      const fresh = newGame(action.seed);
+      // The opening beat (Agnes and the spare key) is due on the first morning.
+      return checkBeats({ ...initialState(fresh), phase: 'morning' });
+    }
+
+    case 'CONTINUE': {
+      return {
+        ...state,
+        phase: state.save.saves ? 'zone' : state.save.ending ? 'finale' : 'morning',
+        notice: null,
+      };
+    }
+
+    case 'BUY_BOX': {
+      if (state.save.purse < action.price) return { ...state, notice: 'Not enough in the tin.' };
+      return {
+        ...state,
+        save: {
+          ...state.save,
+          purse: state.save.purse - action.price,
+          store: {
+            ...state.save.store,
+            [action.itemId]: (state.save.store[action.itemId] ?? 0) + action.qty,
+          },
+        },
+        notice: `Bought ${action.qty} × ${STOCK_BY_ID[action.itemId]?.name ?? 'stock'}.`,
+      };
+    }
+
+    case 'START': {
+      const day = createDay(
+        { ...state.save, day: state.save.day },
+        state.save.day,
+        action.zone
+      );
+      return checkBeats({
+        ...state,
+        save: { ...state.save, saves: { ...day, upkeep: dailyUpkeep(state.save) } },
+        phase: 'zone',
+        notice: null,
+      });
+    }
+
+    case 'SET_PHASE':
+      return { ...state, phase: action.phase };
+
+    case 'TRAIN': {
+      const save = state.save;
+      const day = save.saves;
+      if (!day || day.closed) return state;
+      if (day.trainIndex >= day.trains) return state;
+
+      const rng = dayRng(save.seed + day.trainIndex * 7919, day.day);
+      const count = passengersForTrain(save, day, rng);
+      const fresh: Passenger[] = [];
+      for (let i = 0; i < count; i++) {
+        const p = spawnPassenger(save, day, rng);
+        p.x = -80 - i * 70;
+        fresh.push(p);
+      }
+
+      return {
+        ...state,
+        save: {
+          ...save,
+          saves: {
+            ...day,
+            trainIndex: day.trainIndex + 1,
+            bellRung: day.bellRung + 1,
+            passengers: [...day.passengers, ...fresh],
+          },
+        },
+        notice: `Train ${day.trainIndex + 1} of ${day.trains} in.`,
+      };
+    }
+
+    case 'BROWSE': {
+      const save = state.save;
+      const day = save.saves;
+      if (!day) return state;
+      const p = day.passengers.find((x) => x.id === action.passengerId);
+      if (!p || p.state !== 'browsing') return state;
+
+      const rng = dayRng(save.seed + day.day * 31 + p.purchases * 17 + day.trainIndex, day.day);
+      const result = attemptBrowse(save, day, p, rng);
+      const passengers = day.passengers.map((x) => x);
+      const idx = passengers.findIndex((x) => x.id === p.id);
+
+      if (result.bought && result.itemId) {
+        const next = { ...passengers[idx] };
+        next.purchases += 1;
+        next.stack = [...next.stack, result.itemName ?? ''];
+        passengers[idx] = next;
+
+        const shelves = { ...save.shelves };
+        shelves[result.itemId] = Math.max(0, (shelves[result.itemId] ?? 0) - 1);
+
+        const takings = [...day.takings];
+        const tIdx = takings.findIndex((t) => t.trade === p.trade);
+        if (tIdx >= 0) {
+          takings[tIdx] = {
+            ...takings[tIdx],
+            amount: takings[tIdx].amount + result.price,
+            count: takings[tIdx].count + 1,
+          };
+        } else {
+          takings.push({ trade: p.trade, amount: result.price, count: 1 });
+        }
+
+        return {
+          ...state,
+          save: {
+            ...save,
+            purse: save.purse + result.price,
+            shelves,
+            saves: { ...day, passengers, takings },
+          },
+        };
+      }
+
+      if (result.raisedEnquiry) {
+        const enquiry = makeEnquiry(rng, p.trade, p.characterId);
+        passengers[idx] = { ...passengers[idx], state: 'enquiring', enquiry };
+        return {
+          ...state,
+          save: { ...save, saves: { ...day, passengers } },
+          enquiryFor: p.id,
+          notice: p.characterId ? 'A regular wants a word.' : 'Someone is calling you over.',
+        };
+      }
+
+      passengers[idx] = { ...passengers[idx], state: 'leaving' };
+      return { ...state, save: { ...save, saves: { ...day, passengers } } };
+    }
+
+    case 'OPEN_ENQUIRY':
+      return { ...state, enquiryFor: action.passengerId };
+
+    case 'CLOSE_ENQUIRY':
+      return { ...state, enquiryFor: null };
+
+    case 'RECOMMEND': {
+      const save = state.save;
+      const day = save.saves;
+      if (!day) return state;
+      const p = day.passengers.find((x) => x.id === action.passengerId);
+      const item = STOCK_BY_ID[action.itemId];
+      if (!p || !p.enquiry || !item) return state;
+
+      const rng = dayRng(save.seed + day.day * 53 + p.purchases, day.day);
+      const verdict = judgeEnquiry(p.enquiry, item, rng);
+      const glimmer = { ...day.glimmer };
+      if (verdict.verdict === 'perfect') {
+        glimmer[p.trade] = Math.min(0.36, (glimmer[p.trade] ?? 0) + GLIMMER_PERFECT);
+      } else if (verdict.verdict === 'partial') {
+        glimmer[p.trade] = Math.min(0.36, (glimmer[p.trade] ?? 0) + GLIMMER_PARTIAL);
+      }
+
+      const passengers = day.passengers.map((x) => {
+        if (x.id !== p.id) return x;
+        if (verdict.verdict === 'miss') {
+          return { ...x, state: 'leaving' as const, enquiry: undefined };
+        }
+        return {
+          ...x,
+          state: 'browsing' as const,
+          enquiry: undefined,
+          purchases: x.purchases + 1,
+          stack: [...x.stack, item.name],
+        };
+      });
+
+      const shelves = { ...save.shelves };
+      const sold = verdict.verdict !== 'miss';
+      if (sold) {
+        shelves[item.id] = Math.max(0, (shelves[item.id] ?? 0) - 1);
+      }
+
+      const takings = [...day.takings];
+      if (sold) {
+        const tIdx = takings.findIndex((t) => t.trade === p.trade);
+        if (tIdx >= 0) {
+          takings[tIdx] = {
+            ...takings[tIdx],
+            amount: takings[tIdx].amount + item.sell,
+            count: takings[tIdx].count + 1,
+          };
+        } else {
+          takings.push({ trade: p.trade, amount: item.sell, count: 1 });
+        }
+      }
+
+      return {
+        ...state,
+        save: {
+          ...save,
+          purse: save.purse + (sold ? item.sell : 0),
+          reputation: save.reputation + (verdict.verdict === 'perfect' ? 1 : 0),
+          shelves,
+          saves: { ...day, passengers, glimmer, takings },
+        },
+        enquiryFor: null,
+        notice:
+          verdict.verdict === 'perfect'
+            ? `${verdict.reply} (+ inspiration)`
+            : verdict.verdict === 'partial'
+              ? verdict.reply
+              : verdict.reply,
+      };
+    }
+
+    case 'LEAVE': {
+      const day = state.save.saves;
+      if (!day) return state;
+      return {
+        ...state,
+        save: {
+          ...state.save,
+          saves: {
+            ...day,
+            passengers: day.passengers.map((p) =>
+              p.id === action.passengerId ? { ...p, state: 'leaving' as const } : p
+            ),
+          },
+        },
+      };
+    }
+
+    case 'CLOSE_UP': {
+      const save = state.save;
+      const day = save.saves;
+      if (!day) return state;
+
+      const takings = day.takings.reduce((sum, t) => sum + t.amount, 0);
+      const upkeep = dailyUpkeep(save);
+      const rent = dailyRent(save);
+      const fee = day.fee;
+      const net = takings - upkeep - rent - fee;
+
+      const summary = {
+        day: day.day,
+        takings,
+        upkeep,
+        fee,
+        rent,
+        net,
+        served: day.passengers.filter((p) => p.purchases > 0).length,
+        enquiries: day.passengers.filter((p) => p.enquiry).length,
+        perfects: Object.values(day.glimmer).filter((g) => g >= GLIMMER_PERFECT).length,
+      };
+
+      const nextSave: Save = {
+        ...save,
+        purse: save.purse - upkeep - rent - fee,
+        saves: { ...day, closed: true },
+        lastLedger: {
+          day: day.day,
+          takings,
+          upkeep,
+          fee,
+          rent,
+          stockBought: 0,
+          net,
+        },
+      };
+
+      return { ...state, save: nextSave, summary, phase: 'evening' };
+    }
+
+    case 'NEXT_DAY': {
+      const save = state.save;
+      const nextDay = (save.saves?.day ?? save.day) + 1;
+      const beaten = save.beats.includes('last-train');
+
+      if (nextDay > RULES.finalDay || beaten) {
+        return {
+          ...state,
+          save: { ...save, ending: true, day: nextDay, saves: null },
+          phase: 'finale',
+          summary: null,
+        };
+      }
+
+      return checkBeats({
+        ...state,
+        save: { ...save, day: nextDay, saves: null },
+        phase: 'morning',
+        summary: null,
+      });
+    }
+
+    case 'BUY_STOCK': {
+      const item = STOCK_BY_ID[action.itemId];
+      if (!item) return state;
+      const price = listPrice(state.save, item) * action.qty;
+      if (state.save.purse < price) return { ...state, notice: 'Not enough in the tin.' };
+      return {
+        ...state,
+        save: {
+          ...state.save,
+          purse: state.save.purse - price,
+          store: {
+            ...state.save.store,
+            [action.itemId]: (state.save.store[action.itemId] ?? 0) + action.qty,
+          },
+        },
+      };
+    }
+
+    case 'SHELVE': {
+      const have = state.save.store[action.itemId] ?? 0;
+      const qty = Math.min(action.qty, have);
+      if (qty <= 0) return state;
+      return {
+        ...state,
+        save: {
+          ...state.save,
+          store: { ...state.save.store, [action.itemId]: have - qty },
+          shelves: {
+            ...state.save.shelves,
+            [action.itemId]: (state.save.shelves[action.itemId] ?? 0) + qty,
+          },
+        },
+      };
+    }
+
+    case 'UNSHELVE': {
+      const have = state.save.shelves[action.itemId] ?? 0;
+      const qty = Math.min(action.qty, have);
+      if (qty <= 0) return state;
+      return {
+        ...state,
+        save: {
+          ...state.save,
+          shelves: { ...state.save.shelves, [action.itemId]: have - qty },
+          store: {
+            ...state.save.store,
+            [action.itemId]: (state.save.store[action.itemId] ?? 0) + qty,
+          },
+        },
+      };
+    }
+
+    case 'BUY_DECOR': {
+      const decor = DECOR_BY_ID[action.decorId];
+      if (!decor) return state;
+      if (state.save.decor.includes(action.decorId)) return state;
+      if (state.save.purse < decor.cost) return { ...state, notice: 'Not enough in the tin.' };
+      return {
+        ...state,
+        save: {
+          ...state.save,
+          purse: state.save.purse - decor.cost,
+          decor: [...state.save.decor, action.decorId],
+        },
+        notice: `${decor.name} restored.`,
+      };
+    }
+
+    case 'REMOVE_DECOR':
+      return {
+        ...state,
+        save: {
+          ...state.save,
+          decor: state.save.decor.filter((d) => d !== action.decorId),
+        },
+      };
+
+    case 'LEASE_SHOP': {
+      const shop = SHOP_BY_ID[action.shopId];
+      if (!shop) return state;
+      if (state.save.shops[action.shopId]) return state;
+      if (state.save.purse < shop.lease) return { ...state, notice: 'Not enough for the lease.' };
+      const next: GameState = {
+        ...state,
+        save: {
+          ...state.save,
+          purse: state.save.purse - shop.lease,
+          shops: { ...state.save.shops, [action.shopId]: true },
+        },
+        notice: `${shop.name} is open.`,
+      };
+      return checkBeats(next);
+    }
+
+    case 'ADVANCE_DIALOGUE': {
+      if (!state.dialogue) return state;
+      const next = state.dialogue.index + 1;
+      if (next >= state.dialogue.lines.length) {
+        return { ...state, dialogue: null };
+      }
+      return { ...state, dialogue: { ...state.dialogue, index: next } };
+    }
+
+    case 'OVERLAY':
+      return { ...state, overlay: action.overlay };
+
+    case 'TOGGLE_MUTE':
+      return { ...state, save: { ...state.save, muted: !state.save.muted } };
+
+    case 'NOTICE':
+      return { ...state, notice: action.text };
+
+    case 'RESTART':
+      return state;
+
+    default:
+      return state;
+  }
+}
+
+export { sellChance, STAMP_BY_ID };

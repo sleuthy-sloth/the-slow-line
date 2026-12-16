@@ -1,0 +1,20 @@
+{
+  "name": "The Slow Line",
+  "short_name": "Slow Line",
+  "description": "Take on a shut-down rural halt and bring it back to life, one train at a time.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#2C3A57",
+  "theme_color": "#2C3A57",
+  "categories": ["games", "lifestyle"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

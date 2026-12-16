@@ -1,0 +1,600 @@
+import { useState } from 'react';
+import type { Action, GameState } from '../sim/reducer';
+import type { Trade } from '../sim/types';
+import { RULES, shelfCount, sellChance, shelfItems } from '../sim/rules';
+import { STOCK_BY_ID } from '../sim/content/stock';
+import { DECOR, DECOR_BY_ID } from '../sim/content/decor';
+import { SHOPS } from '../sim/content/shops';
+import { ZONE_BY_ID } from '../sim/content/zones';
+import { CHARACTER_BY_ID, CHARACTERS } from '../sim/content/characters';
+import { STAMPS } from '../sim/content/stamps';
+import { POSTCARDS } from '../sim/content/postcards';
+import { EVENT_BY_ID } from '../sim/content/events';
+import { TRADE_META } from '../sim/content/trades';
+import { wantsAsPhrase } from '../sim/match';
+import { Bubble, Paper, Tag } from './Bubble';
+import { Coin, PortraitMedallion, Postcard, StampPlate, TradeBadge } from './icons';
+
+function CloseBar({ send, label = 'Back' }: { send: (a: Action) => void; label?: string }) {
+  return (
+    <div className="overlay-close">
+      <button className="btn btn-paper" onClick={() => send({ type: 'OVERLAY', overlay: 'none' })}>
+        ← {label}
+      </button>
+    </div>
+  );
+}
+
+/* --------------------------------------------------------------- Dialogue */
+
+export function DialogueOverlay({ state, send }: { state: GameState; send: (a: Action) => void }) {
+  const dlg = state.dialogue;
+  if (!dlg) return null;
+  const line = dlg.lines[dlg.index];
+  const character = CHARACTERS.find((c) => line.who === c.name.split(' ')[0] || c.name === line.who);
+  const isYou = line.who === 'You';
+
+  return (
+    <div className="overlay overlay-dialogue" onClick={() => send({ type: 'ADVANCE_DIALOGUE' })}>
+      <div className="dialogue-cloud">
+        <div className="dialogue-portrait">
+          {character ? (
+            <PortraitMedallion
+              colors={character.colors}
+              silhouette={character.silhouette}
+              size={132}
+            />
+          ) : (
+            <div className="dialogue-you">
+              <TradeBadge trade="comfort" size={78} active={false} />
+            </div>
+          )}
+          <span className="dialogue-name">{line.who}</span>
+        </div>
+        <p className="dialogue-line">{line.text}</p>
+        <span className="dialogue-next">▾</span>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------ Recommendation */
+
+export function RecommendOverlay({ state, send }: { state: GameState; send: (a: Action) => void }) {
+  const save = state.save;
+  const day = save.saves;
+  const p = day?.passengers.find((x) => x.id === state.enquiryFor);
+  const [trade, setTrade] = useState<Trade | null>(p?.trade ?? null);
+  const [selected, setSelected] = useState<string | null>(null);
+
+  if (!p || !p.enquiry || !day) return null;
+
+  const tradeNow: Trade = trade ?? p.trade;
+  const onShelf = shelfItems(save, tradeNow);
+  const canSwap = save.decor.includes('restored-signal');
+  const odds = Math.round(sellChance(save, day, tradeNow) * 100);
+  const chosen = selected ? STOCK_BY_ID[selected] : null;
+
+  return (
+    <div className="overlay overlay-recommend">
+      <div className="rec-sheet">
+        {/* The enquiry, in a cloud */}
+        <div className="rec-ask">
+          <Bubble width={330} height={132} rotate={-1.2} className="rec-bubble">
+            <div className="bubble-wants">
+              <div className="bubble-lead">{p.enquiry.bubble}</div>
+              <div className="bubble-ask">{wantsAsPhrase(p.enquiry)}</div>
+            </div>
+          </Bubble>
+          <div className="rec-ask-note">
+            {p.characterId
+              ? `${CHARACTER_BY_ID[p.characterId]?.name ?? 'A regular'} · ${TRADE_META[p.trade].label} · tapping “${TRADE_META[p.trade].short}”`
+              : `A passenger · ${TRADE_META[p.trade].label}`}
+          </div>
+        </div>
+
+        {/* The shelves */}
+        <div className="rec-shelves">
+          <div className="rec-shelf-head">
+            <div className="rec-tabs">
+              {(Object.keys(TRADE_META) as Trade[]).map((t) => (
+                <button
+                  key={t}
+                  className={`rec-tab ${t === tradeNow ? 'on' : ''}`}
+                  style={{ background: t === tradeNow ? TRADE_META[t].colour : undefined }}
+                  onClick={() => {
+                    setTrade(t);
+                    setSelected(null);
+                  }}
+                >
+                  {TRADE_META[t].label}
+                  <span>{shelfCount(save, t)}</span>
+                </button>
+              ))}
+            </div>
+            <span className="rec-odds" title="Chance this crowd buys, at present stock">
+              {odds}% chance
+            </span>
+          </div>
+
+          <div className="rec-shelf-body">
+            {onShelf.length === 0 ? (
+              <p className="rec-empty">
+                Nothing on the shelves for {TRADE_META[tradeNow].label.toLowerCase()}.
+                {canSwap ? ' Try another trade.' : ' Buy stock in the morning.'}
+              </p>
+            ) : (
+              onShelf.map(({ item, qty }) => (
+                <button
+                  key={item.id}
+                  className={`rec-item ${selected === item.id ? 'on' : ''}`}
+                  onClick={() => setSelected(item.id)}
+                >
+                  <span className="rec-item-colour" style={{ background: TRADE_META[item.trade].colour }} />
+                  <span className="rec-item-name">{item.name}</span>
+                  <span className="rec-item-qty">×{qty}</span>
+                </button>
+              ))
+            )}
+          </div>
+
+          <div className="rec-foot">
+            <button
+              className="btn btn-paper"
+              onClick={() => {
+                send({ type: 'CLOSE_ENQUIRY' });
+                send({ type: 'LEAVE', passengerId: p.id });
+              }}
+            >
+              I can’t help
+            </button>
+            {canSwap && (
+              <button
+                className="btn btn-paper"
+                onClick={() => {
+                  setTrade(null);
+                  setSelected(null);
+                }}
+              >
+                Cycle shelves
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* The card for whatever is chosen */}
+        <div className="rec-card">
+          {chosen ? (
+            <Paper className="bookcard">
+              <div className="bookcard-head" style={{ background: TRADE_META[chosen.trade].colour }}>
+                <h3>{chosen.name}</h3>
+                <span className="bookcard-year">{chosen.year}</span>
+              </div>
+              <div className="bookcard-meta">
+                <span>{chosen.maker}</span>
+                <span>{chosen.tags.length && chosen.tags.join(' · ')}</span>
+                <span>{chosen.sell} coins</span>
+              </div>
+              <p className="bookcard-pitch">{chosen.pitch}</p>
+              <div className="bookcard-tags">
+                {p.enquiry.wants.map((w) => {
+                  const hit = chosen.tags.includes(w.tag);
+                  return (
+                    <span key={w.tag} className={`tagchip ${hit ? 'hit' : 'miss'}`}>
+                      {hit ? '✓' : '✗'} {w.says}
+                    </span>
+                  );
+                })}
+              </div>
+              <button
+                className="btn btn-green btn-big"
+                onClick={() => {
+                  send({ type: 'RECOMMEND', passengerId: p.id, itemId: chosen.id });
+                  setSelected(null);
+                  setTrade(null);
+                }}
+              >
+                That’s the one
+              </button>
+            </Paper>
+          ) : (
+            <Paper className="bookcard bookcard-empty">
+              <p>Pick something off the shelf on your left and I will say what I think.</p>
+              <div className="bookcard-right">
+                <span>Tapping that does no harm.</span>
+              </div>
+            </Paper>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------- Station / store */
+
+export function StoreOverlay({ state, send }: { state: GameState; send: (a: Action) => void }) {
+  const save = state.save;
+  const day = save.saves;
+
+  const trades: Trade[] = ['reading', 'refreshment', 'comfort', 'souvenir'];
+  const cupboard = Object.entries(save.store).filter(([, q]) => q > 0);
+
+  return (
+    <div className="overlay overlay-store">
+      <div className="store-sheet">
+        <div className="store-head">
+          <h2>The station</h2>
+          <Tag tone="blue">Shelves & cupboard</Tag>
+        </div>
+
+        <div className="store-cols">
+          <Paper className="store-col">
+            <h3>On the shelves</h3>
+            {trades.map((t) => (
+              <div key={t} className="store-group">
+                <div className="store-group-head" style={{ background: TRADE_META[t].colour }}>
+                  {TRADE_META[t].label}
+                  <span>{shelfCount(save, t)}</span>
+                </div>
+                {shelfItems(save, t).length === 0 && (
+                  <p className="store-none">Nothing shelved.</p>
+                )}
+                {shelfItems(save, t).map(({ item, qty }) => (
+                  <div className="store-line" key={item.id}>
+                    <span>{item.name}</span>
+                    <span className="store-qty">×{qty}</span>
+                    <button
+                      className="btn btn-paper btn-xs"
+                      onClick={() => send({ type: 'UNSHELVE', itemId: item.id, qty: 1 })}
+                    >
+                      Take down
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </Paper>
+
+          <Paper className="store-col">
+            <h3>In the cupboard</h3>
+            {cupboard.length === 0 && <p className="store-none">The cupboard is bare.</p>}
+            {cupboard.map(([id, qty]) => (
+              <div className="store-line" key={id}>
+                <span>{STOCK_BY_ID[id]?.name ?? id}</span>
+                <span className="store-qty">×{qty}</span>
+                <button
+                  className="btn btn-paper btn-xs"
+                  onClick={() => send({ type: 'SHELVE', itemId: id, qty: 1 })}
+                >
+                  Shelve one
+                </button>
+              </div>
+            ))}
+            {cupboard.length > 0 && (
+              <button
+                className="btn btn-brass"
+                onClick={() => cupboard.forEach(([id, qty]) => send({ type: 'SHELVE', itemId: id, qty }))}
+              >
+                Shelve everything
+              </button>
+            )}
+
+            <h3>The station itself</h3>
+            <div className="store-decor">
+              {save.decor.length === 0 && <p className="store-none">Nothing restored yet.</p>}
+              {save.decor.map((id) => (
+                <div className="store-decor-item" key={id}>
+                  <span>{DECOR_BY_ID[id]?.name ?? id}</span>
+                  <span className="store-decor-effect">{DECOR_BY_ID[id]?.effect}</span>
+                </div>
+              ))}
+            </div>
+          </Paper>
+        </div>
+
+        <div className="store-foot">
+          <div>
+            <b>Purse</b> {save.purse}
+          </div>
+          <div>
+            <b>Upkeep</b> {day ? day.upkeep : 0}/day
+          </div>
+          <CloseBar send={send} label="Back to the platform" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------- Workshop */
+
+export function WorkshopOverlay({ state, send }: { state: GameState; send: (a: Action) => void }) {
+  const save = state.save;
+  const owned = save.decor;
+  const available = DECOR.filter((d) => !owned.includes(d.id));
+
+  return (
+    <div className="overlay overlay-workshop">
+      <div className="workshop-sheet">
+        <div className="store-head">
+          <h2>The workshop</h2>
+          <Tag tone="gold">Restoration</Tag>
+        </div>
+        <div className="workshop-grid">
+          {available.length === 0 && (
+            <p className="store-none">Everything in the parish has been brought back.</p>
+          )}
+          {available.map((d) => (
+            <Paper key={d.id} className="workshop-card">
+              <div className="workshop-card-head">{d.name}</div>
+              <p className="workshop-blurb">{d.blurb}</p>
+              <div className="workshop-effect">{d.effect}</div>
+              <div className="workshop-buy">
+                <span className="workshop-cost">
+                  {d.cost} <Coin size={13} />
+                </span>
+                <button
+                  className="btn btn-brass btn-sm"
+                  disabled={save.purse < d.cost}
+                  onClick={() => send({ type: 'BUY_DECOR', decorId: d.id })}
+                >
+                  Bring it back
+                </button>
+              </div>
+            </Paper>
+          ))}
+        </div>
+        <div className="store-foot">
+          <div>
+            <b>Upkeep</b> {state.save.saves?.upkeep ?? 0}/day
+          </div>
+          <CloseBar send={send} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ Lease */
+
+export function LeaseOverlay({ state, send }: { state: GameState; send: (a: Action) => void }) {
+  const save = state.save;
+  const offers = SHOPS.filter((s) => save.day >= s.unlockDay);
+
+  return (
+    <div className="overlay overlay-lease">
+      <div className="workshop-sheet">
+        <div className="store-head">
+          <h2>The ticket hall</h2>
+          <Tag tone="gold">Shop leases</Tag>
+        </div>
+        <div className="workshop-grid">
+          {offers.length === 0 && (
+            <p className="store-none">Nobody has asked about a shop yet.</p>
+          )}
+          {offers.map((s) => {
+            const leased = !!save.shops[s.id];
+            return (
+              <Paper key={s.id} className="workshop-card lease-card">
+                <div className="workshop-card-head">
+                  {s.name}
+                  <span className="lease-keeper">{s.keeper}</span>
+                </div>
+                <p className="workshop-blurb">{s.blurb}</p>
+                <div className="workshop-effect">
+                  +{Math.round(s.bonus * 100)}% {TRADE_META[s.trade].label.toLowerCase()} · {Math.round(s.stockDiscount * 100)}% off stock · rent {s.rent}/day
+                </div>
+                {leased ? (
+                  <div className="workshop-buy">
+                    <span className="workshop-cost">Leased</span>
+                  </div>
+                ) : (
+                  <div className="workshop-buy">
+                    <span className="workshop-cost">
+                      {s.lease} <Coin size={13} />
+                    </span>
+                    <button
+                      className="btn btn-brass btn-sm"
+                      disabled={save.purse < s.lease}
+                      onClick={() => send({ type: 'LEASE_SHOP', shopId: s.id })}
+                    >
+                      Sign the lease
+                    </button>
+                  </div>
+                )}
+              </Paper>
+            );
+          })}
+        </div>
+        <div className="store-foot">
+          <CloseBar send={send} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------- Village / notice */
+
+export function VillageOverlay({ state, send }: { state: GameState; send: (a: Action) => void }) {
+  const save = state.save;
+  const day = save.saves;
+  const zoneIds: (keyof typeof ZONE_BY_ID)[] = ['platform', 'waiting-room', 'goods-yard'];
+
+  return (
+    <div className="overlay overlay-village">
+      <div className="workshop-sheet">
+        <div className="store-head">
+          <h2>Hollybush</h2>
+          <Tag tone="blue">The village</Tag>
+        </div>
+
+        <div className="workshop-grid">
+          {zoneIds.map((id) => {
+            const z = ZONE_BY_ID[id];
+            const open = save.zones.includes(id);
+            return (
+              <Paper key={id} className="workshop-card">
+                <div className="workshop-card-head">
+                  {z.name}
+                  <span className="lease-keeper">{open ? 'Open' : 'Shut'}</span>
+                </div>
+                <p className="workshop-blurb">{z.blurb}</p>
+                <div className="workshop-effect">
+                  {z.trains} trains · fee {z.fee} · {z.crowding[0]}–{z.crowding[1]} a train
+                </div>
+              </Paper>
+            );
+          })}
+
+          {CHARACTERS.map((c) => {
+            const met = save.met.includes(c.id);
+            return (
+              <Paper key={c.id} className="workshop-card villager-card">
+                <div className="villager-row">
+                  <PortraitMedallion colors={c.colors} silhouette={c.silhouette} size={58} />
+                  <div>
+                    <div className="workshop-card-head">
+                      {met ? c.name : 'A stranger'}
+                      <span className="lease-keeper">{met ? c.role : 'Not yet met'}</span>
+                    </div>
+                    <p className="workshop-blurb">
+                      {met ? c.lines.repeat[0] : 'You will meet them on a morning, soon.'}
+                    </p>
+                  </div>
+                </div>
+              </Paper>
+            );
+          })}
+        </div>
+
+        {day?.eventId && EVENT_BY_ID[day.eventId] && (
+          <div className="village-event">
+            <Tag tone="gold">Today</Tag>
+            <h4>{EVENT_BY_ID[day.eventId].name}</h4>
+            <p>{EVENT_BY_ID[day.eventId].blurb}</p>
+          </div>
+        )}
+
+        <div className="store-foot">
+          <CloseBar send={send} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Journal */
+
+export function BookOverlay({ state, send }: { state: GameState; send: (a: Action) => void }) {
+  const save = state.save;
+  const [tab, setTab] = useState<'stamps' | 'postcards' | 'regulars'>('stamps');
+
+  return (
+    <div className="overlay overlay-book">
+      <div className="journal-sheet">
+        <div className="store-head">
+          <h2>The journal</h2>
+          <Tag tone="blue">{RULES.finalDay} days</Tag>
+        </div>
+
+        <div className="journal-tabs">
+          {(
+            [
+              ['stamps', 'Station stamps'],
+              ['postcards', 'Postcards'],
+              ['regulars', 'Regulars'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              className={`journal-tab ${tab === id ? 'on' : ''}`}
+              onClick={() => setTab(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'stamps' && (
+          <div className="journal-grid">
+            {STAMPS.map((s) => {
+              const got = save.stamps.includes(s.id);
+              return (
+                <Paper key={s.id} className={`journal-card ${got ? '' : 'locked'}`}>
+                  <div className="journal-stamp-row">
+                    <StampPlate name={s.station} size={56} />
+                    <div>
+                      <div className="workshop-card-head">{got ? s.name : '— — —'}</div>
+                      <p className="workshop-blurb">{got ? s.blurb : 'Still to come.'}</p>
+                    </div>
+                  </div>
+                </Paper>
+              );
+            })}
+          </div>
+        )}
+
+        {tab === 'postcards' && (
+          <div className="journal-grid">
+            {POSTCARDS.map((pc) => {
+              const got = save.postcards.includes(pc.id);
+              return (
+                <Paper key={pc.id} className={`journal-card ${got ? '' : 'locked'}`}>
+                  <Postcard tint={pc.tint} from={pc.from} place={pc.place} size={150} />
+                  <p className="workshop-blurb">
+                    {got ? `“${pc.message}”` : 'A card still to be written.'}
+                  </p>
+                </Paper>
+              );
+            })}
+          </div>
+        )}
+
+        {tab === 'regulars' && (
+          <div className="journal-grid">
+            {CHARACTERS.map((c) => {
+              const met = save.met.includes(c.id);
+              return (
+                <Paper key={c.id} className="journal-card">
+                  <div className="journal-stamp-row">
+                    <PortraitMedallion
+                      colors={c.colors}
+                      silhouette={c.silhouette}
+                      size={68}
+                    />
+                    <div>
+                      <div className="workshop-card-head">
+                        {met ? c.name : 'A face you will know'}
+                        <span className="lease-keeper">{met ? c.role : 'Not yet met'}</span>
+                      </div>
+                      <p className="workshop-blurb">
+                        {met ? c.lines.first : c.lines.repeat[0]}
+                      </p>
+                      <div className="journal-zone">
+                        {c.lines.repeat.map((l, i) => (
+                          <span key={i}>{l}</span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </Paper>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="store-foot">
+          <div>
+            <b>Purse</b> {save.purse}
+          </div>
+          <div>
+            <b>Regulars</b> {save.met.length}/{CHARACTERS.length}
+          </div>
+          <CloseBar send={send} />
+        </div>
+      </div>
+    </div>
+  );
+}
