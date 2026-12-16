@@ -1,0 +1,98 @@
+# The Slow Line — design record
+
+A browser game and PWA in the idiom of *Tiny Bookshop*, about a shut-down rural
+railway halt. You are the new stationmaster at **Hollybush Halt**: you clear the
+platform, get the waiting room open, lease the goods yard, and put two shut shops
+back to work. Fourteen days is the slice.
+
+## The shape of the game
+
+Each morning you read **The Hollybush Notice** (weather, the week's events, the
+village news, today's classified listings), stock and shelve what you can, and
+choose one of the parts of the station you have open. You trade there until the
+last train's passengers have gone through, close up, and read the evening ledger.
+
+- **Days are gated by trains, not a clock.** Each zone has a train count; each
+  train brings 2–4 people (up to 6 in an event, +1 with the signal restored).
+- **A passenger** browses twice over, against their trade's *sell chance*. If they
+  find something, they buy it and look again. They will make up to four purchases
+  (five with Marmalade the cat).
+- If they find nothing, they sometimes raise an **enquiry**: a cloud bubble saying
+  what they want in their own words. Tapping it opens the recommendation sheet.
+- **Recommendations** are judged on tags and on trade. All wants met, same trade:
+  *"Just the ticket."* — +12% to that trade's chance for the rest of the day.
+  Some wants met: *"That'll do nicely."* — +5%. Nothing met: a shrug, and no
+  penalty, ever.
+
+## The four trades
+
+| Ribbon | Trade | What it is |
+|---|---|---|
+| purple | Reading | papers, magazines, paperbacks, a lending shelf |
+| green | Refreshment | tea from the urn, buns, sweets, lemonade |
+| terracotta | Comfort | a warm bench, a blanket, out of the wind, the stove lit |
+| blue | Souvenir | postcards, enamel badges, walking maps, local honey |
+
+A passenger's coat is always the colour of their trade.
+
+## Numbers (starting values, to tune)
+
+- Sell chance: `clamp(0.10 + 0.09 × stocked, 0.05, 0.78)`, the stock component
+  multiplied by the zone's affinity for that trade, plus decor and shop bonuses,
+  times the weather modifier, plus event, weather and inspiration glimmer.
+- A disappointed passenger raises an enquiry 45% of the time.
+- 18% of arrivals are a named regular, once you have met them.
+- Purse starts at 40. Stock costs 1–5 and sells at 3–8. Decor costs 8–40, with
+  upkeep 0–2 a day. Zone fees 0 / 2 / 3. Shop leases 120 and 160, rent 8 and 11 a
+  day, with a 10–15% stock discount while leased.
+
+## The stations three parts
+
+- **Hollybush Halt — Platform** (day 1, free): 4 trains, 2–3 a train.
+- **The Waiting Room** (unlocked by Agnes, day 1): 3 trains, 2–3 a train, fee 2;
+  favours comfort.
+- **The Goods Yard** (unlocked by Tom after your first stamp stamp): 4 trains,
+  3–4 a train, fee 3; favours souvenir, crowds refreshment.
+
+## The restores (decor)
+
+Ten pieces, each of which visibly changes the diorama: bench, hanging baskets,
+station clock (works or crossed out), the stove lit, repainted nameboard, village
+notice board, bunting, restored signal, Marmalade the cat, the working urn. Each
+has an effect line and most cost a little upkeep.
+
+## The cast
+
+- **Agnes Pellow**, stationmaster emeritus — hands over the spare key (waiting room).
+- **Tom Kerrigan**, goods hand — opens the goods yard for stamps.
+- **Nell Ashby**, keeper of the urn — the refreshment trade and Priya's bakery.
+- **Priya Bramley** and **Bert Tull** — the two shop leases.
+
+## The two shop leases
+
+- **Priya's Bakery** in the old ticket hall (day 3): +10% refreshment, 15% off stock.
+- **Bert's Bookstall** in the parcel office (day 8): +12% reading, 10% off stock.
+
+## Stamps and postcards
+
+Six **station stamps** (platform plates) for the first train, the waiting room, the
+goods yard, the first shop, the last train; five **postcards** for the characters
+you get to know. The journal holds them all.
+
+## The end
+
+After the last train on day 14, the ending card shows your purse, stamps,
+postcards and everyone you met.
+
+## Art
+
+Everything is drawn in code as layered cut-paper SVG on a fixed 1600 × 900 stage,
+letterboxed in deep navy (`src/styles.css`) and scaled uniformly. Paper grain,
+soft shadows and a slight edge wobble come from a single filter set in
+`src/art/defs.tsx`. The UI chrome (coins, ribbon column, scrapbook tabs, bubbles)
+is HTML over the same 16:9 frame so the words stay legible on a phone.
+
+## Not in this slice (next)
+
+A full year of seasons, romances between the cast, more stock per trade, more
+zones, more restores, and the town visibly changing season to season.
