@@ -1767,3 +1767,604 @@ p {
     max-height: none;
   }
 }
+/* ================================================================
+   Visual overhaul: living diorama motion + tactile paper chrome.
+   Everything below layers over the rules above. Animations are
+   gentle and constant — the Tiny Bookshop feel is a scene that
+   breathes, never one that demands attention. All of it stops
+   under prefers-reduced-motion (see the end of this section).
+   ================================================================ */
+
+/* ------------------------------------------------ SVG scene motion
+   Animated SVG groups: the outer <g> owns position (transform
+   attribute), these classes animate an inner group, so the CSS
+   transform never fights the attribute. transform-box: fill-box
+   makes rotation/scale origins local to each piece. */
+
+.anim-cloud,
+.anim-sway,
+.anim-swing,
+.anim-bob,
+.anim-breathe,
+.anim-tail,
+.anim-flame,
+.anim-clock,
+.anim-bird-flap,
+.anim-steam,
+.anim-mote,
+.anim-rain,
+.anim-snow,
+.anim-leaf,
+.anim-glow,
+.anim-flicker,
+.anim-bird-flight,
+.anim-passenger-in,
+.anim-steam-burst {
+  transform-box: fill-box;
+  will-change: transform, opacity;
+}
+
+@keyframes cloudDrift {
+  from { transform: translateX(-26px); }
+  to { transform: translateX(30px); }
+}
+.anim-cloud {
+  animation: cloudDrift 52s ease-in-out infinite alternate;
+}
+
+@keyframes sway {
+  from { transform: rotate(-1.15deg); }
+  to { transform: rotate(1.15deg); }
+}
+.anim-sway {
+  transform-origin: 50% 100%;
+  animation: sway 5.6s ease-in-out infinite alternate;
+}
+
+@keyframes swing {
+  from { transform: rotate(-2.6deg); }
+  to { transform: rotate(2.6deg); }
+}
+.anim-swing {
+  transform-origin: 50% 0%;
+  animation: swing 4.8s ease-in-out infinite alternate;
+}
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.1px); }
+}
+.anim-bob {
+  animation: bob 3.1s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.012, 1.045); }
+}
+.anim-breathe {
+  transform-origin: 50% 100%;
+  animation: breathe 3.8s ease-in-out infinite;
+}
+
+@keyframes tailFlick {
+  0%, 72%, 100% { transform: rotate(0deg); }
+  78% { transform: rotate(-11deg); }
+  84% { transform: rotate(7deg); }
+  90% { transform: rotate(-5deg); }
+}
+.anim-tail {
+  transform-origin: 8% 88%;
+  animation: tailFlick 5.2s ease-in-out infinite;
+}
+
+@keyframes flameDance {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  30% { transform: scale(1.05, 1.13) skewX(-2.4deg); }
+  55% { transform: scale(0.96, 0.93) skewX(2deg); }
+  78% { transform: scale(1.03, 1.08) skewX(-1.2deg); }
+}
+.anim-flame {
+  transform-origin: 50% 100%;
+  animation: flameDance 1.15s ease-in-out infinite;
+}
+
+@keyframes clockCreep {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.anim-clock {
+  transform-origin: 50% 50%;
+  animation: clockCreep 240s linear infinite;
+}
+
+@keyframes glowBreathe {
+  0%, 100% { opacity: 0.72; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+.anim-glow {
+  transform-origin: 50% 50%;
+  animation: glowBreathe 4.4s ease-in-out infinite;
+}
+
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  42% { opacity: 0.78; }
+  58% { opacity: 0.94; }
+  74% { opacity: 0.84; }
+}
+.anim-flicker {
+  animation: flicker 2.7s ease-in-out infinite;
+}
+
+@keyframes birdFlight {
+  from { transform: translateX(-260px) translateY(0); }
+  50% { transform: translateX(800px) translateY(-26px); }
+  to { transform: translateX(1880px) translateY(6px); }
+}
+.anim-bird-flight {
+  animation: birdFlight 92s linear infinite;
+}
+
+@keyframes birdFlap {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.35); }
+}
+.anim-bird-flap {
+  transform-origin: 50% 50%;
+  animation: birdFlap 0.85s ease-in-out infinite;
+}
+
+@keyframes steamRise {
+  0% { transform: translate(0, 0) scale(0.55); opacity: 0; }
+  18% { opacity: 0.62; }
+  62% { opacity: 0.34; }
+  100% { transform: translate(13px, -58px) scale(1.9); opacity: 0; }
+}
+.anim-steam {
+  transform-origin: 50% 50%;
+  animation: steamRise 3.6s ease-out infinite;
+}
+
+@keyframes moteDrift {
+  0% { transform: translate(0, 0); opacity: 0.12; }
+  35% { opacity: 0.65; }
+  70% { opacity: 0.3; }
+  100% { transform: translate(16px, -30px); opacity: 0.1; }
+}
+.anim-mote {
+  animation: moteDrift 8s ease-in-out infinite alternate;
+}
+
+@keyframes rainFall {
+  from { transform: translate(7px, -34px); opacity: 0; }
+  22% { opacity: 1; }
+  to { transform: translate(-9px, 52px); opacity: 0; }
+}
+.anim-rain {
+  animation: rainFall 1.15s linear infinite;
+}
+
+@keyframes snowFall {
+  0% { transform: translate(0, -26px); opacity: 0; }
+  20% { opacity: 1; }
+  55% { transform: translate(13px, 26px); }
+  100% { transform: translate(-6px, 62px); opacity: 0; }
+}
+.anim-snow {
+  animation: snowFall 7s ease-in-out infinite;
+}
+
+@keyframes leafBlow {
+  0% { transform: translate(-16px, -12px) rotate(0deg); opacity: 0; }
+  18% { opacity: 1; }
+  55% { transform: translate(34px, 16px) rotate(150deg); }
+  100% { transform: translate(82px, 44px) rotate(320deg); opacity: 0; }
+}
+.anim-leaf {
+  transform-origin: 50% 50%;
+  animation: leafBlow 6.5s ease-in infinite;
+}
+
+/* Passengers step in from the train side when they first appear. */
+@keyframes passengerIn {
+  from { transform: translateX(-120px); opacity: 0; }
+  55% { opacity: 1; }
+  to { transform: translateX(0); opacity: 1; }
+}
+.anim-passenger-in {
+  animation: passengerIn 1.15s cubic-bezier(0.22, 0.8, 0.32, 1) both;
+}
+
+/* The breath of steam a train leaves behind it. */
+@keyframes steamBurst {
+  0% { transform: translate(0, 10px) scale(0.6); opacity: 0; }
+  16% { opacity: 0.85; }
+  100% { transform: translate(90px, -86px) scale(1.75); opacity: 0; }
+}
+.anim-steam-burst {
+  transform-origin: 50% 80%;
+  animation: steamBurst 3.4s ease-out both;
+}
+
+/* ------------------------------------------------ Screen transitions */
+
+@keyframes screenIn {
+  from { opacity: 0; transform: scale(1.012); }
+  to { opacity: 1; transform: scale(1); }
+}
+.screen {
+  animation: screenIn 420ms ease both;
+}
+
+@keyframes overlayIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.overlay {
+  animation: overlayIn 240ms ease both;
+  backdrop-filter: blur(2.5px);
+}
+
+@keyframes sheetIn {
+  from { opacity: 0; transform: translateY(18px) rotate(-0.4deg); }
+  to { opacity: 1; transform: translateY(0) rotate(0deg); }
+}
+.rec-sheet,
+.store-sheet,
+.workshop-sheet,
+.journal-sheet,
+.ledger,
+.finale-card,
+.newspaper {
+  animation: sheetIn 380ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
+}
+
+/* ------------------------------------------------ Paper surfaces
+   Deckled, layered paper: a warm gradient, fibre speckle, a soft
+   top light and a deep soft shadow, with a slightly irregular
+   corner radius so no panel reads as a UI rectangle. */
+
+.paper,
+.ledger,
+.finale-card,
+.newspaper,
+.title-copy {
+  background-image:
+    radial-gradient(rgba(46, 58, 63, 0.045) 1px, transparent 1.15px),
+    linear-gradient(168deg, #fbf4e2 0%, var(--paper) 42%, #f1e6cd 100%);
+  background-size: 5px 5px, 100% 100%;
+  border-radius: 7px 10px 8px 11px / 10px 7px 11px 8px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 240, 0.9),
+    inset 0 -14px 24px rgba(169, 122, 75, 0.10),
+    0 2px 0 rgba(46, 58, 63, 0.14),
+    0 16px 38px rgba(10, 16, 28, 0.38);
+}
+
+.paper-navy {
+  background-image:
+    radial-gradient(rgba(246, 239, 222, 0.06) 1px, transparent 1.15px),
+    linear-gradient(168deg, #35486b 0%, var(--navy) 55%, var(--navy-deep) 100%);
+  background-size: 5px 5px, 100% 100%;
+}
+
+/* The evening ledger as a ruled account-book page, red margin and all. */
+.ledger {
+  background-image:
+    linear-gradient(90deg, transparent 0, transparent 34px, rgba(176, 102, 79, 0.4) 34px, rgba(176, 102, 79, 0.4) 35.5px, transparent 35.5px),
+    repeating-linear-gradient(180deg, transparent 0, transparent 27px, rgba(90, 139, 166, 0.20) 27px, rgba(90, 139, 166, 0.20) 28px),
+    radial-gradient(rgba(46, 58, 63, 0.045) 1px, transparent 1.15px),
+    linear-gradient(168deg, #fbf4e2 0%, var(--paper) 42%, #f1e6cd 100%);
+  background-size: 100% 100%, 100% 100%, 5px 5px, 100% 100%;
+  padding-left: clamp(44px, 4vw, 58px);
+}
+.ledger-row {
+  line-height: 28px;
+  align-items: baseline;
+}
+.ledger-row span:last-child {
+  font-variant-numeric: tabular-nums;
+}
+.ledger-stats > div {
+  background: rgba(255, 251, 238, 0.72);
+  border: 1px solid rgba(169, 122, 75, 0.28);
+  border-radius: 6px 8px 7px 9px / 8px 6px 9px 7px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 5px rgba(46, 58, 63, 0.12);
+}
+
+/* The morning Notice: newsprint columns with a double rule. */
+.newspaper {
+  background-image:
+    radial-gradient(rgba(46, 58, 63, 0.055) 1px, transparent 1.15px),
+    linear-gradient(175deg, #f8f1de 0%, #f3ead2 60%, #eee0c2 100%);
+  background-size: 4px 4px, 100% 100%;
+}
+.masthead-rule {
+  border-top: 3px double rgba(46, 58, 63, 0.55);
+}
+.listing {
+  border-radius: 6px 8px 7px 9px / 8px 6px 9px 7px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 3px 8px rgba(46, 58, 63, 0.13);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.listing:hover {
+  transform: translateY(-2px) rotate(-0.3deg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 7px 16px rgba(46, 58, 63, 0.2);
+}
+
+/* ------------------------------------------------ Buttons: tactile paper */
+
+.btn {
+  border-radius: 6px 8px 7px 9px / 8px 6px 9px 7px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 240, 0.45),
+    inset 0 -3px 0 rgba(46, 58, 63, 0.16),
+    0 3px 0 rgba(46, 58, 63, 0.28),
+    0 7px 14px rgba(10, 16, 28, 0.24);
+}
+.btn-green {
+  background: linear-gradient(175deg, #5d8567, var(--station-green) 55%, var(--station-deep));
+}
+.btn-brass {
+  background: linear-gradient(175deg, #dcbc7d, var(--brass) 55%, var(--brass-deep));
+}
+.btn-paper {
+  background: linear-gradient(175deg, #fdf7e7, var(--paper) 60%, var(--paper-deep));
+}
+.btn:hover {
+  transform: translateY(-1.5px) rotate(-0.25deg);
+}
+.btn:active {
+  transform: translateY(2.5px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 240, 0.3),
+    inset 0 2px 5px rgba(46, 58, 63, 0.22),
+    0 1px 0 rgba(46, 58, 63, 0.24);
+}
+
+/* ------------------------------------------------ Chrome: chips, purse, ribbons */
+
+.chip {
+  background: linear-gradient(175deg, #fdf7e7, var(--paper) 65%, var(--paper-deep));
+  border-radius: 5px 7px 6px 8px / 7px 5px 8px 6px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 3px 9px rgba(10, 16, 28, 0.26);
+  transform: rotate(-0.5deg);
+}
+.chip-stamp {
+  background: linear-gradient(175deg, #fdf7e7, #f6ecd4);
+  outline: 1.5px dashed rgba(169, 133, 63, 0.55);
+  outline-offset: -4px;
+  border: none;
+  transform: rotate(0.8deg);
+}
+
+.purse-row {
+  background: linear-gradient(175deg, #3d4c50, var(--ink) 60%, #232e33);
+  border-radius: 7px 9px 8px 10px / 9px 7px 10px 8px;
+  box-shadow:
+    inset 0 1px 0 rgba(246, 239, 222, 0.28),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.3),
+    0 5px 14px rgba(10, 16, 28, 0.34);
+  transform: rotate(0.4deg);
+}
+.purse-total,
+.purse-gain {
+  font-variant-numeric: tabular-nums;
+}
+
+.daychip {
+  background: rgba(34, 48, 74, 0.55);
+  padding: 2px 10px;
+  border-radius: 999px;
+  backdrop-filter: blur(3px);
+}
+
+.tag {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 240, 0.4),
+    0 3px 8px rgba(10, 16, 28, 0.28);
+}
+.tag-blue {
+  background: linear-gradient(175deg, #82a5c2, #6f8fae 60%, #5d7d9c);
+}
+.tag-gold {
+  background: linear-gradient(175deg, #dcbc7d, var(--brass) 60%, var(--brass-deep));
+}
+
+/* Ribbon column: stitched cloth with a swallowtail foot. */
+.ribbon {
+  transition: transform 180ms ease;
+}
+.ribbon:hover {
+  transform: translateX(-3px);
+}
+.ribbon-n {
+  background: linear-gradient(175deg, #fdf7e7, var(--paper));
+  border-radius: 4px 5px 0 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  font-variant-numeric: tabular-nums;
+}
+.ribbon-body {
+  border-radius: 4px 0 0 0;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 88%, 0 100%);
+  padding-bottom: 11px;
+  box-shadow: inset 0 1px 0 rgba(255, 252, 240, 0.35);
+}
+.ribbon-body::after {
+  content: '';
+  position: absolute;
+  inset: 3px 3px 9px 3px;
+  border: 1.4px dashed rgba(255, 248, 232, 0.55);
+  border-right: none;
+  border-radius: 3px 0 0 3px;
+  pointer-events: none;
+}
+.ribbon-label {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.ribbon-delta {
+  box-shadow: 0 3px 7px rgba(10, 16, 28, 0.26);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scrapbook tabs: layered paper with a stitched edge. */
+.scraptab-paper {
+  background: linear-gradient(165deg, #fdf7e7, var(--paper) 60%, var(--paper-deep));
+  box-shadow: inset 0 0 0 2px rgba(169, 133, 63, 0.35);
+}
+.scraptab:active {
+  transform: translateY(1px) scale(0.97);
+}
+
+.hint {
+  box-shadow: 0 4px 14px rgba(10, 16, 28, 0.3);
+  border: 1px solid rgba(246, 239, 222, 0.22);
+}
+
+.toast {
+  background: linear-gradient(175deg, #fdf7e7, var(--paper) 65%, var(--paper-deep));
+  border-radius: 7px 9px 8px 10px / 9px 7px 10px 8px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 10px 26px rgba(10, 16, 28, 0.34);
+  transform: translateX(-50%) rotate(-0.6deg);
+}
+
+/* ------------------------------------------------ Speech-cloud bubbles */
+
+@keyframes bubbleIn {
+  0% { opacity: 0; scale: 0.72; }
+  60% { opacity: 1; scale: 1.045; }
+  100% { opacity: 1; scale: 1; }
+}
+.bubble {
+  background:
+    radial-gradient(rgba(46, 58, 63, 0.04) 1px, transparent 1.15px),
+    linear-gradient(172deg, #fffaf0 0%, var(--paper) 58%, #f2e7cd 100%);
+  background-size: 5px 5px, 100% 100%;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -10px 18px rgba(169, 122, 75, 0.12),
+    0 10px 22px rgba(46, 58, 63, 0.26);
+  animation: bubbleIn 420ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+/* A second, smaller puff beside the tail, like a thought cloud. */
+.bubble::before {
+  content: '';
+  position: absolute;
+  left: 16%;
+  bottom: -13%;
+  width: 9%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 4px 9px rgba(46, 58, 63, 0.2);
+}
+.bubble::after {
+  background: #f6efde;
+  filter: drop-shadow(0 3px 3px rgba(46, 58, 63, 0.18));
+}
+.bubble-click:hover {
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -10px 18px rgba(169, 122, 75, 0.12),
+    0 15px 28px rgba(46, 58, 63, 0.32);
+}
+.bubble-muted {
+  background:
+    radial-gradient(rgba(46, 58, 63, 0.04) 1px, transparent 1.15px),
+    linear-gradient(172deg, #f6ecd4, var(--paper-deep) 70%);
+  background-size: 5px 5px, 100% 100%;
+}
+.rec-sheet .bubble {
+  animation: none;
+}
+.rec-sheet .bubble::before {
+  display: none;
+}
+
+@keyframes dotsPulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+.bubble-dots {
+  animation: dotsPulse 1.8s ease-in-out infinite;
+}
+
+/* ------------------------------------------------ Title screen */
+
+.title-copy {
+  transform: rotate(-0.5deg);
+}
+.title-text {
+  text-shadow: 0 2px 0 rgba(169, 122, 75, 0.25);
+  letter-spacing: 0.01em;
+}
+.title-kicker {
+  color: var(--brass-deep);
+}
+
+/* Zone-open cards and recommendation items get the same lift. */
+.zone-open,
+.rec-item {
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.zone-open:hover,
+.rec-item:hover {
+  transform: translateY(-2px) rotate(-0.3deg);
+}
+
+/* ------------------------------------------------ Reduced motion
+   The scene holds still; nothing essential is carried by motion. */
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-cloud,
+  .anim-sway,
+  .anim-swing,
+  .anim-bob,
+  .anim-breathe,
+  .anim-tail,
+  .anim-flame,
+  .anim-clock,
+  .anim-glow,
+  .anim-flicker,
+  .anim-bird-flight,
+  .anim-bird-flap,
+  .anim-steam,
+  .anim-mote,
+  .anim-rain,
+  .anim-snow,
+  .anim-leaf,
+  .anim-passenger-in,
+  .anim-steam-burst,
+  .bubble,
+  .bubble-dots,
+  .screen,
+  .overlay,
+  .rec-sheet,
+  .store-sheet,
+  .workshop-sheet,
+  .journal-sheet,
+  .ledger,
+  .finale-card,
+  .newspaper,
+  .toast {
+    animation: none !important;
+  }
+  .anim-steam,
+  .anim-steam-burst {
+    opacity: 0 !important;
+  }
+  .btn,
+  .listing,
+  .zone-open,
+  .rec-item,
+  .ribbon,
+  .scraptab,
+  .bubble {
+    transition: none !important;
+  }
+}

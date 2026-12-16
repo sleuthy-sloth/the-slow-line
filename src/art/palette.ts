@@ -76,6 +76,33 @@ export const C = {
   good: '#5F8043',
   bad: '#A15A41',
   warn: '#C9A45B',
+
+  // --- Depth tones (visual overhaul) -------------------------------------
+  // Atmospheric perspective: distant layers go paler and bluer, near layers
+  // warmer and darker, so the diorama reads as stacked paper with air in it.
+  hillHaze: '#B9CDB4',
+  hillHazeBlue: '#AEC4C2',
+  hillDeep: '#5E7A52',
+  leafDeep: '#4F6B45',
+  leafLight: '#A9BE8C',
+  leafWarm: '#93A86B',
+  blossomDeep: '#C48B9C',
+  cream: '#FBF5E4',
+  warmLight: '#F7DCA8',
+  sunCore: '#FBEBC0',
+  stoneDeep: '#A79E8A',
+  stonePale: '#DAD3C0',
+  woodPale: '#C49A67',
+  woodWarm: '#96683C',
+  roofTile: '#5A6B6B',
+  roofTileDeep: '#465656',
+  glassWarm: '#F2C879',
+  glassDeep: '#7FA3B0',
+  brickPale: '#C07B5F',
+  platformWarm: '#D9CDB4',
+  ballastPale: '#B3A48F',
+  hedgeDeep: '#47603F',
+  shadowWarm: 'rgba(74, 52, 32, 0.18)',
 } as const;
 
 /** Ink at a given opacity, for shadow fills. */

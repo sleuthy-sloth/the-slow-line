@@ -78,19 +78,28 @@ export function Cloud({
   y,
   scale = 1,
   opacity = 0.9,
+  drift = 46,
 }: {
   x: number;
   y: number;
   scale?: number;
   opacity?: number;
+  /** Seconds for one slow drift there and back. */
+  drift?: number;
 }) {
   return (
-    <g transform={`translate(${x} ${y}) scale(${scale})`} opacity={opacity}>
-      <ellipse cx="0" cy="8" rx="46" ry="14" fill={C.paper} />
-      <circle cx="-22" cy="0" r="19" fill={C.paper} />
-      <circle cx="4" cy="-8" r="25" fill={C.paper} />
-      <circle cx="28" cy="2" r="17" fill={C.paper} />
-      <ellipse cx="6" cy="12" rx="42" ry="9" fill={ink(0.05)} />
+    <g transform={`translate(${x} ${y}) scale(${scale})`} opacity={opacity} pointerEvents="none">
+      <g className="anim-cloud" style={{ animationDuration: `${drift}s` }}>
+        {/* Shaded underside first, then the lit body, then a bright crown. */}
+        <ellipse cx="2" cy="13" rx="50" ry="13" fill={ink(0.10)} />
+        <ellipse cx="0" cy="8" rx="48" ry="15" fill={C.paper} />
+        <circle cx="-26" cy="1" r="20" fill={C.paper} />
+        <circle cx="2" cy="-9" r="27" fill={C.paper} />
+        <circle cx="30" cy="2" r="18" fill={C.paper} />
+        <circle cx="12" cy="-16" r="17" fill={C.cream} />
+        <circle cx="-14" cy="-10" r="13" fill={C.cream} opacity="0.85" />
+        <ellipse cx="8" cy="13" rx="42" ry="8" fill={ink(0.05)} />
+      </g>
     </g>
   );
 }
@@ -108,10 +117,14 @@ export function Tuft({
   colour?: string;
 }) {
   return (
-    <g transform={`translate(${x} ${y}) scale(${scale})`} fill={colour}>
-      <path d={`M 0 0 C -2 -10, -8 -14, -11 -18 C -6 -15, -2 -8, 0 -2 Z`} />
-      <path d={`M 2 0 C 2 -12, 4 -18, 8 -24 C 6 -14, 5 -8, 4 0 Z`} />
-      <path d={`M 4 0 C 8 -9, 12 -13, 17 -16 C 12 -10, 8 -5, 6 0 Z`} />
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <g className="anim-sway" style={{ animationDelay: `${(x % 7) * 0.4}s` }} fill={colour}>
+        <path d={`M 0 0 C -2 -10, -8 -14, -11 -18 C -6 -15, -2 -8, 0 -2 Z`} />
+        <path d={`M 2 0 C 2 -12, 4 -18, 8 -24 C 6 -14, 5 -8, 4 0 Z`} />
+        <path d={`M 4 0 C 8 -9, 12 -13, 17 -16 C 12 -10, 8 -5, 6 0 Z`} />
+        <path d={`M -3 0 C -6 -8, -12 -11, -17 -12 C -11 -8, -6 -4, -3 0 Z`} opacity="0.75" />
+        <path d={`M 6 0 C 10 -7, 16 -9, 21 -9 C 15 -6, 10 -3, 7 0 Z`} opacity="0.7" />
+      </g>
     </g>
   );
 }
@@ -130,18 +143,29 @@ export function Flowers({
 }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
-      {[
-        [-8, -10],
-        [2, -16],
-        [10, -6],
-        [-2, -4],
-      ].map(([cx, cy], i) => (
-        <g key={i}>
-          <line x1={cx} y1={cy} x2={cx * 0.4} y2={0} stroke={C.leaf} strokeWidth="1.4" />
-          <circle cx={cx} cy={cy} r="3.4" fill={colour} />
-          <circle cx={cx} cy={cy} r="1.2" fill={C.gold} />
-        </g>
-      ))}
+      <g className="anim-sway" style={{ animationDelay: `${(x % 5) * 0.5}s` }}>
+        {[
+          [-10, -12], [2, -18], [12, -8], [-3, -6], [8, -22], [-16, -4],
+        ].map(([cx, cy], i) => (
+          <g key={i}>
+            <path d={`M ${cx} ${cy} Q ${cx * 0.5} ${cy / 2} 0 0`} stroke={C.leaf} strokeWidth="1.5" fill="none" />
+            {/* Five petals round a gold heart */}
+            {[0, 72, 144, 216, 288].map((a) => (
+              <circle
+                key={a}
+                cx={cx + 3.1 * Math.cos((a * Math.PI) / 180)}
+                cy={cy + 3.1 * Math.sin((a * Math.PI) / 180)}
+                r="2.7"
+                fill={colour}
+              />
+            ))}
+            <circle cx={cx} cy={cy} r="1.7" fill={C.gold} />
+          </g>
+        ))}
+        {/* Leaves at the base */}
+        <path d="M 0 0 C -8 -3, -14 -2, -18 2 C -11 4, -4 3, 0 0 Z" fill={C.leaf} />
+        <path d="M 1 0 C 8 -4, 15 -4, 19 0 C 12 3, 5 3, 1 0 Z" fill={C.hedge} />
+      </g>
     </g>
   );
 }

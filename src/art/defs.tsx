@@ -6,6 +6,12 @@ import { C, ink } from './palette';
  * `paperGrain` is the single most important filter in the project: flat vector
  * fills read as painted rather than as clip art mostly because of the fine
  * noise and the slightly soft, doubled edge.
+ *
+ * The overhaul adds material patterns (brick courses, roof tiles, planks,
+ * paving, wallpaper) and light gradients (sun, window glass, brass, warm
+ * directional wash) so surfaces carry texture and light instead of reading
+ * as flat colour blocks. Patterns are ink linework at low opacity laid over
+ * a base fill, so one pattern serves every tint of a material.
  */
 export function ArtDefs() {
   return (
@@ -19,7 +25,20 @@ export function ArtDefs() {
           values="0 0 0 0 0.18
                   0 0 0 0 0.19
                   0 0 0 0 0.17
-                  0 0 0 0.055 0"
+                  0 0 0 0.07 0"
+        />
+      </filter>
+
+      {/* Coarser fibre flecks, for the second grain pass. */}
+      <filter id="paperFibre" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.16 0.55" numOctaves={2} seed={31} result="noise" />
+        <feColorMatrix
+          in="noise"
+          type="matrix"
+          values="0 0 0 0 0.99
+                  0 0 0 0 0.96
+                  0 0 0 0 0.88
+                  0 0 0 0.05 0"
         />
       </filter>
 
@@ -62,16 +81,65 @@ export function ArtDefs() {
         <feDisplacementMap in="SourceGraphic" in2="w" scale="1.7" xChannelSelector="R" yChannelSelector="G" />
       </filter>
 
+      {/* Gentle blur for foreground framing and steam. */}
+      <filter id="softBlur" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="3.2" />
+      </filter>
+      <filter id="steamBlur" x="-60%" y="-60%" width="220%" height="220%">
+        <feGaussianBlur stdDeviation="5" />
+      </filter>
+
       {/* Sun and lamp glow. */}
       <radialGradient id="glowGold" cx="50%" cy="50%" r="50%">
         <stop offset="0%" stopColor={C.goldPale} stopOpacity="0.85" />
         <stop offset="100%" stopColor={C.goldPale} stopOpacity="0" />
       </radialGradient>
 
+      {/* The sun itself: hot core falling off to a warm halo. */}
+      <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stopColor={C.sunCore} stopOpacity="0.95" />
+        <stop offset="28%" stopColor={C.warmLight} stopOpacity="0.55" />
+        <stop offset="100%" stopColor={C.warmLight} stopOpacity="0" />
+      </radialGradient>
+
+      {/* Warm directional light, raking in from the upper right. */}
+      <linearGradient id="warmWash" x1="1" y1="0" x2="0.15" y2="1">
+        <stop offset="0%" stopColor={C.warmLight} stopOpacity="0.20" />
+        <stop offset="45%" stopColor={C.warmLight} stopOpacity="0.05" />
+        <stop offset="100%" stopColor="#33475E" stopOpacity="0.10" />
+      </linearGradient>
+
       {/* Sky gradient, driven by weather through CSS custom properties. */}
       <linearGradient id="skyGradient" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stopColor="var(--sky-top, #A9CDE4)" />
-        <stop offset="100%" stopColor="var(--sky-bottom, #DCEDF3)" />
+        <stop offset="62%" stopColor="var(--sky-bottom, #DCEDF3)" />
+        <stop offset="100%" stopColor={C.cream} stopOpacity="0.9" />
+      </linearGradient>
+
+      {/* Window glass: sky at the top, cooler shade at the bottom. */}
+      <linearGradient id="glassGradient" x1="0" y1="0" x2="0.35" y2="1">
+        <stop offset="0%" stopColor="#CFE2EA" />
+        <stop offset="55%" stopColor={C.glass} />
+        <stop offset="100%" stopColor={C.glassDeep} />
+      </linearGradient>
+      <linearGradient id="glassWarmGradient" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#F7DCAC" />
+        <stop offset="100%" stopColor={C.glassWarm} />
+      </linearGradient>
+
+      {/* Brass, for the urn and fittings. */}
+      <linearGradient id="brassGradient" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stopColor={C.brassDeep} />
+        <stop offset="30%" stopColor={C.goldPale} />
+        <stop offset="58%" stopColor={C.brass} />
+        <stop offset="100%" stopColor={C.brassDeep} />
+      </linearGradient>
+
+      {/* Hill shading: lit crest, cooler foot. */}
+      <linearGradient id="hillShade" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.16" />
+        <stop offset="55%" stopColor="#FFFFFF" stopOpacity="0" />
+        <stop offset="100%" stopColor={C.ink} stopOpacity="0.12" />
       </linearGradient>
 
       {/* Ground shadow under every paper strip. */}
@@ -86,6 +154,65 @@ export function ArtDefs() {
         <stop offset="18%" stopColor="rgba(255,255,255,0.10)" />
         <stop offset="100%" stopColor="rgba(0,0,0,0.10)" />
       </linearGradient>
+
+      {/* The vignette that keeps a scene's edges from feeling cropped off. */}
+      <radialGradient id="vignette" cx="50%" cy="44%" r="78%">
+        <stop offset="58%" stopColor={C.navyDeep} stopOpacity="0" />
+        <stop offset="88%" stopColor={C.navyDeep} stopOpacity="0.10" />
+        <stop offset="100%" stopColor={C.navyDeep} stopOpacity="0.26" />
+      </radialGradient>
+
+      {/* ---------------- Material patterns ----------------
+          Each is ink/cream linework at low opacity, laid over a base fill. */}
+
+      {/* Brick courses, stretcher bond. */}
+      <pattern id="brickPattern" width="46" height="18" patternUnits="userSpaceOnUse">
+        <path d="M 0 0.75 H 46 M 0 9.75 H 46" stroke={ink(0.16)} strokeWidth="1.5" />
+        <path d="M 12 0 V 9 M 35 0 V 9 M 0 9 V 18 M 23 9 V 18 M 46 9 V 18" stroke={ink(0.13)} strokeWidth="1.5" />
+        <path d="M 0 2.2 H 46" stroke="rgba(255,248,232,0.14)" strokeWidth="1" />
+      </pattern>
+
+      {/* Roof tiles: overlapping scalloped rows. */}
+      <pattern id="roofTiles" width="30" height="17" patternUnits="userSpaceOnUse">
+        <path d="M 0 17 A 15 12 0 0 1 30 17" fill="none" stroke={ink(0.20)} strokeWidth="2" />
+        <path d="M -15 8.5 A 15 12 0 0 1 15 8.5 M 15 8.5 A 15 12 0 0 1 45 8.5" fill="none" stroke={ink(0.14)} strokeWidth="2" />
+        <path d="M 0 14.5 A 15 12 0 0 1 30 14.5" fill="none" stroke="rgba(255,248,232,0.10)" strokeWidth="1.2" />
+      </pattern>
+
+      {/* Vertical wood planks with grain ticks. */}
+      <pattern id="woodPlanks" width="34" height="90" patternUnits="userSpaceOnUse">
+        <path d="M 0.75 0 V 90 M 17 0 V 90" stroke={ink(0.15)} strokeWidth="1.6" />
+        <path d="M 8 8 q 2 22 -1 44 M 25 34 q -2 20 1 40 M 9 62 q 1 14 0 24" stroke={ink(0.08)} strokeWidth="1.4" fill="none" />
+        <circle cx="26" cy="18" r="1.7" fill={ink(0.14)} />
+      </pattern>
+
+      {/* Horizontal weatherboarding, for shed walls. */}
+      <pattern id="weatherboard" width="80" height="16" patternUnits="userSpaceOnUse">
+        <path d="M 0 15.2 H 80" stroke={ink(0.18)} strokeWidth="1.8" />
+        <path d="M 0 12.6 H 80" stroke="rgba(255,248,232,0.12)" strokeWidth="1.2" />
+      </pattern>
+
+      {/* Platform paving slabs. */}
+      <pattern id="paving" width="92" height="46" patternUnits="userSpaceOnUse">
+        <path d="M 0 0.75 H 92 M 0 23.75 H 92" stroke={ink(0.10)} strokeWidth="1.6" />
+        <path d="M 24 0 V 23 M 70 0 V 23 M 0 23 V 46 M 47 23 V 46 M 92 23 V 46" stroke={ink(0.09)} strokeWidth="1.6" />
+        <circle cx="58" cy="12" r="1.6" fill={ink(0.08)} />
+        <circle cx="14" cy="34" r="1.3" fill={ink(0.07)} />
+        <circle cx="82" cy="38" r="1.8" fill={ink(0.06)} />
+      </pattern>
+
+      {/* Waiting-room wallpaper: a small sprig dot on a diamond grid. */}
+      <pattern id="wallpaper" width="44" height="44" patternUnits="userSpaceOnUse">
+        <circle cx="11" cy="11" r="2" fill={ink(0.07)} />
+        <circle cx="33" cy="33" r="2" fill={ink(0.07)} />
+        <path d="M 33 6 q 3 4 0 8 q -3 -4 0 -8 M 11 28 q 3 4 0 8 q -3 -4 0 -8" fill={ink(0.05)} />
+      </pattern>
+
+      {/* Corrugated iron, for the goods-shed roof. */}
+      <pattern id="corrugated" width="18" height="60" patternUnits="userSpaceOnUse">
+        <path d="M 4 0 V 60" stroke="rgba(255,248,232,0.13)" strokeWidth="3" />
+        <path d="M 13 0 V 60" stroke={ink(0.16)} strokeWidth="3" />
+      </pattern>
     </defs>
   );
 }
@@ -94,8 +221,12 @@ export function ArtDefs() {
 export function PaperOverlay({ width, height }: { width: number; height: number }) {
   return (
     <g pointerEvents="none">
-      <rect width={width} height={height} filter="url(#paperGrain)" opacity={0.9} />
+      {/* Warm light raking across the whole diorama. */}
+      <rect width={width} height={height} fill="url(#warmWash)" />
+      <rect width={width} height={height} filter="url(#paperGrain)" opacity={0.95} />
+      <rect width={width} height={height} filter="url(#paperFibre)" opacity={0.8} />
       <rect width={width} height={height} fill={C.ink} opacity={0.012} />
+      <rect width={width} height={height} fill="url(#vignette)" />
     </g>
   );
 }

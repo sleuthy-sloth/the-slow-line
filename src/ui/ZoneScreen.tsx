@@ -35,6 +35,16 @@ export function ZoneScreen({
   const arrivedAt = useRef<Record<string, number>>({});
   const [, force] = useState(0);
 
+  // Presentational only: a breath of steam rolls across the platform each
+  // time a train comes in, keyed so the CSS animation replays per arrival.
+  const [steamKey, setSteamKey] = useState(0);
+  const lastTrainIndex = useRef(0);
+  useEffect(() => {
+    const idx = day?.trainIndex ?? 0;
+    if (idx > lastTrainIndex.current) setSteamKey((k) => k + 1);
+    lastTrainIndex.current = idx;
+  }, [day?.trainIndex]);
+
   const active = useMemo(
     () =>
       (day?.passengers ?? []).filter((p) => p.state === 'browsing' || p.state === 'enquiring'),
@@ -170,6 +180,17 @@ export function ZoneScreen({
             />
           )}
 
+          {/* The train's parting breath of steam, on each arrival */}
+          {steamKey > 0 && zone.id !== 'waiting-room' && (
+            <g key={steamKey} pointerEvents="none" filter="url(#steamBlur)">
+              <g className="anim-steam-burst">
+                <ellipse cx="240" cy="716" rx="150" ry="42" fill="#FFFFFF" opacity="0.5" />
+                <ellipse cx="380" cy="694" rx="110" ry="34" fill="#FFFFFF" opacity="0.42" />
+                <ellipse cx="130" cy="736" rx="96" ry="30" fill="#FFFFFF" opacity="0.45" />
+              </g>
+            </g>
+          )}
+
           {/* Passengers as paper-cut figures, walking in from the left */}
           <g>
             {active.map((p, i) => {
@@ -177,7 +198,7 @@ export function ZoneScreen({
               const spot = 760 + ((i * 47) % 420);
               const x = p.state === 'enquiring' ? spot + 40 : spot;
               return (
-                <g key={p.id}>
+                <g key={p.id} className="anim-passenger-in">
                   <Figure
                     x={x}
                     y={lane}

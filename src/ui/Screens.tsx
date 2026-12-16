@@ -14,6 +14,8 @@ import { Stage } from '../art/Stage';
 import { ArtDefs, PaperOverlay } from '../art/defs';
 import { StationBuilding } from '../art/StationBuilding';
 import { Figure } from '../art/Crowd';
+import { Backdrop, PlatformSlab, Track } from '../art/zones/Platform';
+import { Bush, ForegroundCorners, LampPost, MilkChurn, Tree } from '../art/scenery';
 import { Tag } from './Bubble';
 import { PortraitMedallion, StampPlate, Postcard } from './icons';
 
@@ -25,19 +27,19 @@ export function TitleScreen({ send, hasSave }: { send: (a: Action) => void; hasS
       <div className="frame">
         <Stage>
           <ArtDefs />
-          <rect width="1600" height="900" fill="url(#skyGradient)" />
-          <path
-            d="M -60 560 C 200 470, 520 560, 780 510 C 1040 462, 1320 540, 1680 500 L 1680 900 L -60 900 Z"
-            fill="#A8BFA0"
-          />
-          <path
-            d="M -60 640 C 260 590, 560 660, 880 624 C 1160 592, 1400 640, 1680 616 L 1680 900 L -60 900 Z"
-            fill="#8FA97E"
-          />
-          <rect x="-40" y="760" width="1680" height="140" fill="#9C8E7E" />
+          <Backdrop weather="clear" />
+          <Tree x={150} y={640} scale={1.15} swayDelay={0.8} />
+          <Tree x={1470} y={648} scale={1.05} blossom swayDelay={2.4} />
+          <Bush x={330} y={668} scale={0.95} flowers />
+          <Bush x={1290} y={672} scale={0.9} />
+          <Track y={690} />
+          <PlatformSlab y={754} weather="clear" />
           <g transform="translate(470 330) scale(1.55)">
             <StationBuilding state="broken" />
           </g>
+          <LampPost x={1180} y={776} scale={1.05} />
+          <MilkChurn x={420} y={786} />
+          <MilkChurn x={452} y={788} scale={0.85} />
           <g opacity="0.9">
             <Figure
               x={300}
@@ -57,6 +59,7 @@ export function TitleScreen({ send, hasSave }: { send: (a: Action) => void; hasS
               hasHat
             />
           </g>
+          <ForegroundCorners />
           <PaperOverlay width={1600} height={900} />
         </Stage>
 
