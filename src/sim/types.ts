@@ -163,6 +163,16 @@ export interface DayState {
   glimmer: Record<Trade, number>;
 }
 
+export interface RequestState {
+  status: 'open' | 'done';
+  /** Progress towards a counted condition (shelved / sold so far). */
+  progress: number;
+  offeredDay: number;
+  doneDay?: number;
+  /** Whether the letter has been read in the journal. */
+  read: boolean;
+}
+
 export interface Save {
   version: number;
   createdAt: number;
@@ -182,6 +192,10 @@ export interface Save {
   met: string[];
   /** Story beats completed, keyed by id. */
   beats: string[];
+  /** Story-chain requests offered so far, keyed by request id. */
+  requests: Record<string, RequestState>;
+  /** Small changes in the village earned by finished requests. */
+  villageChanges: string[];
   saves: DayState | null;
   muted: boolean;
   tutorialDone: boolean;

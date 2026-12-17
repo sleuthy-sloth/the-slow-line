@@ -1,4 +1,5 @@
 import type { Action, GameState } from '../sim/reducer';
+import { unreadLetters } from '../sim/requests';
 import { RULES } from '../sim/rules';
 import { ZONES } from '../sim/content/zones';
 import { STAMPS } from '../sim/content/stamps';
@@ -195,7 +196,7 @@ export function MorningScreen({ state, send }: { state: GameState; send: (a: Act
               className="btn btn-paper"
               onClick={() => send({ type: 'OVERLAY', overlay: 'book' })}
             >
-              Open the journal
+              Open the journal{unreadLetters(save) > 0 ? ` — ${unreadLetters(save)} letter${unreadLetters(save) === 1 ? '' : 's'} waiting` : ''}
             </button>
           </article>
         </div>

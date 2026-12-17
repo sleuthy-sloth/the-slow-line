@@ -6,7 +6,7 @@ import { dailyUpkeep, dailyRent } from './ledger';
 import { DECOR_BY_ID } from './content/decor';
 import { SHOP_BY_ID } from './content/shops';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 const KEY = 'the-slow-line/save/v1';
 
 export function newGame(seed = Date.now()): Save {
@@ -26,6 +26,8 @@ export function newGame(seed = Date.now()): Save {
     postcards: [],
     met: [],
     beats: [],
+    requests: {},
+    villageChanges: [],
     saves: null,
     muted: false,
     tutorialDone: false,
@@ -47,11 +49,27 @@ export function loadGame(): Save | null {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Save;
-    if (!parsed || parsed.version !== SAVE_VERSION) return null;
-    return parsed;
+    if (!parsed || typeof parsed.version !== 'number') return null;
+    return migrateSave(parsed);
   } catch {
     return null;
   }
+}
+
+/**
+ * Bring an older save forward. v1 predates story-chain requests
+ * (roadmap #3): chains simply start from wherever the run has reached —
+ * letters arrive on the next morning their gates allow.
+ */
+export function migrateSave(parsed: Save): Save | null {
+  if (parsed.version > SAVE_VERSION) return null;
+  const save: Save = {
+    ...parsed,
+    version: SAVE_VERSION,
+    requests: parsed.requests ?? {},
+    villageChanges: parsed.villageChanges ?? [],
+  };
+  return save;
 }
 
 export function saveGame(save: Save): void {

@@ -1637,6 +1637,65 @@ p {
   font-style: italic;
 }
 
+/* Story-chain letters in the journal */
+.journal-letters {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.2vw, 14px);
+}
+
+.letter-card {
+  border-left: 4px solid var(--station-green);
+}
+
+.letter-card.done {
+  border-left-color: var(--brass, #c9a45b);
+  background: var(--paper-deep);
+}
+
+.letter-body {
+  font-size: clamp(11px, 1.2vw, 14px);
+  line-height: 1.5;
+  color: var(--ink);
+  font-style: italic;
+  margin: 2px 0 6px;
+}
+
+.letter-change {
+  font-size: clamp(10px, 1.1vw, 12.5px);
+  color: var(--ink-soft);
+  margin-top: 6px;
+}
+
+.village-changes {
+  margin: 6px 0 2px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: clamp(11px, 1.2vw, 13px);
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+.scraptab-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #b5503c;
+  color: #fff7ea;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+}
+
 /* ------------------------------------------------------------- Dialogue */
 
 .overlay-dialogue {

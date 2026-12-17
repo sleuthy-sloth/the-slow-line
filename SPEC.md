@@ -75,9 +75,24 @@ has an effect line and most cost a little upkeep.
 
 ## Stamps and postcards
 
-Six **station stamps** (platform plates) for the first train, the waiting room, the
-goods yard, the first shop, the last train; five **postcards** for the characters
-you get to know. The journal holds them all.
+Seven **station stamps** (platform plates) for the first train, the waiting room,
+the goods yard, the first shop, the fête, the last train; **postcards** for the
+characters you get to know and the requests you finish for them. The journal
+holds them all.
+
+## Letters from the regulars
+
+Each regular — Agnes, Tom, Nell, and Priya and Bert once their leases are
+signed — writes letters in the journal, one open request at a time, three
+apiece: shelve a trade, sell a trade, restore a named piece of the station,
+or put a particular item by for them. Progress counts only while the letter
+is open. Finishing one earns a postcard and a small change somewhere in the
+village (knitting on the bench, sweet peas on the sill, a waiting list for
+*Slow Freight*), recorded in the journal and on the village board. No coins
+change hands. Half-way through a chain, a regular mentions it when you meet
+them. Bert introduces himself on the morning of day 8, when his bookstall
+lease unlocks, having walked past the parcel office for a week working up
+to it.
 
 ## The end
 
@@ -107,5 +122,5 @@ parish council) still roll on their days.
 ## Not in this slice (next)
 
 See `ROADMAP.md` for the tickets that come next: a full year of seasons,
-story chains for the regulars, keepers behind the shop counters, the lending
-shelf, and the town changing with your stamps.
+keepers behind the shop counters, the lending shelf, and the town changing
+with your stamps.

@@ -15,6 +15,15 @@ import { STOCK_BY_ID } from './content/stock';
 import { STAMP_BY_ID } from './content/stamps';
 import { dailyRent, dailyUpkeep } from './ledger';
 import { newGame } from './save';
+import {
+  markLettersRead,
+  morningRequests,
+  noteShelved,
+  noteSold,
+  settleRequests,
+  type RequestEvent,
+} from './requests';
+import { CHARACTER_BY_ID } from './content/characters';
 
 export type Phase = 'title' | 'morning' | 'zone' | 'evening' | 'finale';
 
@@ -82,6 +91,7 @@ export type Action =
   | { type: 'ADVANCE_DIALOGUE' }
   | { type: 'OVERLAY'; overlay: GameState['overlay'] }
   | { type: 'TOGGLE_MUTE' }
+  | { type: 'MARK_LETTERS_READ' }
   | { type: 'NOTICE'; text: string | null }
   | { type: 'RESTART' };
 
@@ -117,6 +127,37 @@ function checkBeats(state: GameState): GameState {
     ...state,
     save,
     dialogue: { lines: first.lines, index: 0, beatId: first.id, npcName },
+  };
+}
+
+/** Toast wording for story-chain happenings. */
+function requestNotice(events: RequestEvent[]): string | null {
+  const done = events.filter((e) => e.kind === 'done');
+  if (done.length > 0) {
+    const names = done.map(
+      (e) => CHARACTER_BY_ID[e.request.characterId]?.name.split(' ')[0] ?? 'A regular'
+    );
+    return `${names.join(' and ')}’s request is done. A postcard is in the journal.`;
+  }
+  const offered = events.filter((e) => e.kind === 'offered');
+  if (offered.length === 1) {
+    const name =
+      CHARACTER_BY_ID[offered[0].request.characterId]?.name.split(' ')[0] ?? 'A regular';
+    return `A letter from ${name} is waiting in the journal.`;
+  }
+  if (offered.length > 1) return 'Letters are waiting in the journal.';
+  return null;
+}
+
+/** Settle story-chain requests after an action that might satisfy one. */
+function withSettled(state: GameState, keepNotice = false): GameState {
+  const day = state.save.saves?.day ?? state.save.day;
+  const { save, events } = settleRequests(state.save, day);
+  if (events.length === 0) return state;
+  return {
+    ...state,
+    save,
+    notice: keepNotice ? state.notice : requestNotice(events) ?? state.notice,
   };
 }
 
@@ -240,15 +281,18 @@ export function reducer(state: GameState, action: Action): GameState {
           takings.push({ trade: p.trade, amount: result.price, count: 1 });
         }
 
-        return {
+        return withSettled({
           ...state,
-          save: {
-            ...save,
-            purse: save.purse + result.price,
-            shelves,
-            saves: { ...day, passengers, takings },
-          },
-        };
+          save: noteSold(
+            {
+              ...save,
+              purse: save.purse + result.price,
+              shelves,
+              saves: { ...day, passengers, takings },
+            },
+            p.trade
+          ),
+        });
       }
 
       if (result.raisedEnquiry) {
@@ -323,23 +367,26 @@ export function reducer(state: GameState, action: Action): GameState {
         }
       }
 
-      return {
-        ...state,
-        save: {
-          ...save,
-          purse: save.purse + (sold ? item.sell : 0),
-          reputation: save.reputation + (verdict.verdict === 'perfect' ? 1 : 0),
-          shelves,
-          saves: { ...day, passengers, glimmer, takings },
-        },
-        enquiryFor: null,
-        notice:
-          verdict.verdict === 'perfect'
-            ? `${verdict.reply} (+ inspiration)`
-            : verdict.verdict === 'partial'
-              ? verdict.reply
-              : verdict.reply,
+      const nextSave: Save = {
+        ...save,
+        purse: save.purse + (sold ? item.sell : 0),
+        reputation: save.reputation + (verdict.verdict === 'perfect' ? 1 : 0),
+        shelves,
+        saves: { ...day, passengers, glimmer, takings },
       };
+
+      return withSettled(
+        {
+          ...state,
+          save: sold ? noteSold(nextSave, p.trade) : nextSave,
+          enquiryFor: null,
+          notice:
+            verdict.verdict === 'perfect'
+              ? `${verdict.reply} (+ inspiration)`
+              : verdict.reply,
+        },
+        true
+      );
     }
 
     case 'LEAVE': {
@@ -397,7 +444,7 @@ export function reducer(state: GameState, action: Action): GameState {
         },
       };
 
-      return { ...state, save: nextSave, summary, phase: 'evening' };
+      return withSettled({ ...state, save: nextSave, summary, phase: 'evening' });
     }
 
     case 'NEXT_DAY': {
@@ -412,6 +459,18 @@ export function reducer(state: GameState, action: Action): GameState {
         phase: 'morning',
         summary: null,
       });
+
+      // Letters from the regulars arrive with the morning.
+      if (nextDay <= RULES.finalDay) {
+        const morning = morningRequests(next.save, nextDay);
+        if (morning.events.length > 0) {
+          next = {
+            ...next,
+            save: morning.save,
+            notice: next.dialogue ? next.notice : requestNotice(morning.events),
+          };
+        }
+      }
 
       if (nextDay > RULES.finalDay || next.save.beats.includes('last-train')) {
         next = {
@@ -446,17 +505,21 @@ export function reducer(state: GameState, action: Action): GameState {
       const have = state.save.store[action.itemId] ?? 0;
       const qty = Math.min(action.qty, have);
       if (qty <= 0) return state;
-      return {
+      return withSettled({
         ...state,
-        save: {
-          ...state.save,
-          store: { ...state.save.store, [action.itemId]: have - qty },
-          shelves: {
-            ...state.save.shelves,
-            [action.itemId]: (state.save.shelves[action.itemId] ?? 0) + qty,
+        save: noteShelved(
+          {
+            ...state.save,
+            store: { ...state.save.store, [action.itemId]: have - qty },
+            shelves: {
+              ...state.save.shelves,
+              [action.itemId]: (state.save.shelves[action.itemId] ?? 0) + qty,
+            },
           },
-        },
-      };
+          action.itemId,
+          qty
+        ),
+      });
     }
 
     case 'UNSHELVE': {
@@ -481,7 +544,7 @@ export function reducer(state: GameState, action: Action): GameState {
       if (!decor) return state;
       if (state.save.decor.includes(action.decorId)) return state;
       if (state.save.purse < decor.cost) return { ...state, notice: 'Not enough in the tin.' };
-      return {
+      return withSettled({
         ...state,
         save: {
           ...state.save,
@@ -489,7 +552,7 @@ export function reducer(state: GameState, action: Action): GameState {
           decor: [...state.save.decor, action.decorId],
         },
         notice: `${decor.name} restored.`,
-      };
+      });
     }
 
     case 'REMOVE_DECOR':
@@ -515,7 +578,14 @@ export function reducer(state: GameState, action: Action): GameState {
         },
         notice: `${shop.name} is open.`,
       };
-      return checkBeats(next);
+      const leased = checkBeats(next);
+      const morning = morningRequests(leased.save, leased.save.day);
+      if (morning.events.length === 0) return leased;
+      return {
+        ...leased,
+        save: morning.save,
+        notice: leased.dialogue ? leased.notice : requestNotice(morning.events) ?? leased.notice,
+      };
     }
 
     case 'ADVANCE_DIALOGUE': {
@@ -529,6 +599,9 @@ export function reducer(state: GameState, action: Action): GameState {
 
     case 'OVERLAY':
       return { ...state, overlay: action.overlay };
+
+    case 'MARK_LETTERS_READ':
+      return { ...state, save: markLettersRead(state.save) };
 
     case 'TOGGLE_MUTE':
       return { ...state, save: { ...state.save, muted: !state.save.muted } };

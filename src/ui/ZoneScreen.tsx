@@ -12,6 +12,7 @@ import { PaintedBackdrop } from '../art/PaintedScene';
 import { SpriteFigure, TrainSprite, BusSprite } from '../art/Crowd';
 import { Bubble, Tag } from './Bubble';
 import { Coin, ScrapTab, TabGlyph, TradeBadge, WeatherGlyph } from './icons';
+import { unreadLetters } from '../sim/requests';
 
 /**
  * The zone screen: the diorama, the passengers, and the persistent chrome —
@@ -343,7 +344,7 @@ export function ZoneScreen({
         {/* Bottom-left: scrapbook tabs */}
         <div className="bl">
           <ScrapTab n={1} label="Notice board" icon={<TabGlyph which="notice" />} onClick={() => send({ type: 'OVERLAY', overlay: 'village' })} />
-          <ScrapTab n={2} label="Journal" icon={<TabGlyph which="journal" />} onClick={() => send({ type: 'OVERLAY', overlay: 'book' })} />
+          <ScrapTab n={2} label="Journal" badge={unreadLetters(save)} icon={<TabGlyph which="journal" />} onClick={() => send({ type: 'OVERLAY', overlay: 'book' })} />
           <ScrapTab n={3} label="Workshop" icon={<TabGlyph which="workshop" />} onClick={() => send({ type: 'OVERLAY', overlay: 'workshop' })} />
           <ScrapTab n={4} label="The station" icon={<TabGlyph which="station" />} onClick={() => send({ type: 'OVERLAY', overlay: 'store' })} />
         </div>

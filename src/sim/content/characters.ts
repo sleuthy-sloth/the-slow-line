@@ -52,6 +52,40 @@ export const CHARACTERS: Character[] = [
       ],
     },
   },
+  {
+    id: 'priya',
+    name: 'Priya Bramley',
+    role: 'Keeper of the Bakery',
+    colors: { hair: '#2E211C', coat: '#8AA36B', accent: '#C8695A', skin: '#A8765A' },
+    silhouette: 'apron',
+    wants: 'refreshment',
+    lines: {
+      first:
+        'Six o’clock, first batch out of the old ticket hall. Two for you every morning, whether you asked or not.',
+      repeat: [
+        'The queue is forming earlier every morning. Your doing, partly.',
+        'Agnes pretends she only comes in to inspect. She leaves with a bun.',
+        'It is strange, having a counter again. Strange in the good way.',
+      ],
+    },
+  },
+  {
+    id: 'bert',
+    name: 'Bert Tull',
+    role: 'Keeper of the Bookstall',
+    colors: { hair: '#8C8C84', coat: '#7B6E8A', accent: '#C9A45B', skin: '#E8C3A4' },
+    silhouette: 'cap',
+    wants: 'reading',
+    lines: {
+      first:
+        'I have the stock and, my sister says, none of the nerve. She may be right. She usually is.',
+      repeat: [
+        'The stall looks like a stall now. I checked twice.',
+        'Spines out, titles showing. That is the whole secret, mostly.',
+        'My brother drove this line. Wrote it all down, patient as you like.',
+      ],
+    },
+  },
 ];
 
 export const CHARACTER_BY_ID: Record<string, Character> = Object.fromEntries(

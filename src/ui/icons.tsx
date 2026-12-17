@@ -132,12 +132,15 @@ export function ScrapTab({
   label,
   icon,
   active,
+  badge,
   onClick,
 }: {
   n: number;
   label: string;
   icon: React.ReactNode;
   active?: boolean;
+  /** Unread count, shown as a wax-seal dot. */
+  badge?: number;
   onClick?: () => void;
 }) {
   return (
@@ -150,6 +153,7 @@ export function ScrapTab({
     >
       <span className="scraptab-paper">{icon}</span>
       <span className="scraptab-n">{n}</span>
+      {badge !== undefined && badge > 0 && <span className="scraptab-badge">{badge}</span>}
     </button>
   );
 }

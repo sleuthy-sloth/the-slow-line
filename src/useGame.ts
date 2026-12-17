@@ -42,6 +42,12 @@ export function useGame() {
 
     if (before === now) return;
 
+    // A story-chain request finished: the stamp thump, for the postcard.
+    const doneBefore = Object.values(before.save.requests ?? {}).filter((r) => r.status === 'done').length;
+    const doneNow = Object.values(now.save.requests ?? {}).filter((r) => r.status === 'done').length;
+    if (doneNow > doneBefore) {
+      sound.stamp();
+    }
     // New stamps and postcards.
     if (now.save.stamps.length > before.save.stamps.length) {
       sound.stamp();

@@ -1,6 +1,6 @@
 # The Slow Line — roadmap
 
-Feature tickets for the game, in order. 1 of 6 done.
+Feature tickets for the game, in order. 2 of 6 done.
 Tickets are listed as the app's roadmap holds them, with the same ids and
 statuses.
 
@@ -8,7 +8,7 @@ statuses.
 |---|---|---|---|---|
 | 1 | a7de245a | pending | four seasons tree | Make the year turn: seasons instead of days 1–14 |
 | 2 | 9d846e3e | done | striped market stall | Bring the village fete and rail-replacement bus into the diorama |
-| 3 | 51c81d29 | pending | sealed letter envelope | Give each regular a story chain with requests |
+| 3 | 51c81d29 | done | sealed letter envelope | Give each regular a story chain with requests |
 | 4 | 29c18079 | pending | shop counter with till | Put Priya and Bert behind their counters |
 | 5 | fe4649f6 | pending | open book with bookmark | Add the station's lending shelf and returns |
 | 6 | a7916936 | pending | cottages along a lane | Let the town visibly change as stamps come in |
@@ -44,7 +44,7 @@ chords and chatter. Bus day replaces one arrival with a painted red bus
 fewer, lean comfort/reading, and ask for help more readily. Agnes greets both
 days; the fête earns a stamp and both leave postcards.
 
-## 3. Give each regular a story chain with requests — pending
+## 3. Give each regular a story chain with requests — done
 
 Icon: sealed letter envelope.
 
@@ -55,6 +55,16 @@ specific item for them. Their requests appear as letters in the journal, mark
 themselves done when satisfied, and each completed request gives a postcard and a
 small change to the village. A regular who is half-way through a chain should
 mention it in their greeting.
+
+Shipped: all five regulars (Agnes, Tom, Nell, and Priya and Bert once their
+leases are signed) write letters in the journal, one open request at a time —
+shelve a trade, sell a trade, restore a named piece, or put a particular item
+by (a honey bun for Agnes; Bert's brother's Slow Freight). Progress counts
+only while the letter is open; finishing earns a postcard and a small change
+in the village, recorded in the journal and on the village board. Unread
+letters badge the journal tab. Bert also got his introduction beat on the
+morning of day 8, when his bookstall lease unlocks. Save schema v2 migrates
+v1 runs forward.
 
 ## 4. Put Priya and Bert behind their counters — pending
 

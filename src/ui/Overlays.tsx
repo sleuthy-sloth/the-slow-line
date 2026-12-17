@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Action, GameState } from '../sim/reducer';
 import type { Trade, ZoneId } from '../sim/types';
 import { RULES, shelfCount, sellChance, shelfItems } from '../sim/rules';
@@ -13,6 +13,8 @@ import { EVENT_BY_ID } from '../sim/content/events';
 import { TRADE_META } from '../sim/content/trades';
 import { wantsAsPhrase } from '../sim/match';
 import { Bubble, Paper, Tag } from './Bubble';
+import { STORY_CHAINS } from '../sim/content/requests';
+import { greetingFor, openRequestFor, progressLabel, unreadLetters } from '../sim/requests';
 import { Coin, PortraitMedallion, Postcard, StampPlate, TradeBadge } from './icons';
 
 function CloseBar({ send, label = 'Back' }: { send: (a: Action) => void; label?: string }) {
@@ -460,14 +462,30 @@ export function VillageOverlay({ state, send }: { state: GameState; send: (a: Ac
                       <span className="lease-keeper">{met ? c.role : 'Not yet met'}</span>
                     </div>
                     <p className="workshop-blurb">
-                      {met ? c.lines.repeat[0] : 'You will meet them on a morning, soon.'}
+                      {met ? greetingFor(save, c.id) : 'You will meet them on a morning, soon.'}
                     </p>
+                    {met && openRequestFor(save, c.id) && (
+                      <div className="workshop-effect">
+                        Asked of you: {openRequestFor(save, c.id)!.ask}
+                      </div>
+                    )}
                   </div>
                 </div>
               </Paper>
             );
           })}
         </div>
+
+        {save.villageChanges.length > 0 && (
+          <div className="village-event">
+            <Tag tone="gold">Small changes</Tag>
+            <ul className="village-changes">
+              {save.villageChanges.map((change, i) => (
+                <li key={i}>{change}</li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {day?.eventId && EVENT_BY_ID[day.eventId] && (
           <div className="village-event">
@@ -489,7 +507,15 @@ export function VillageOverlay({ state, send }: { state: GameState; send: (a: Ac
 
 export function BookOverlay({ state, send }: { state: GameState; send: (a: Action) => void }) {
   const save = state.save;
-  const [tab, setTab] = useState<'stamps' | 'postcards' | 'regulars'>('stamps');
+  const unread = unreadLetters(save);
+  const [tab, setTab] = useState<'letters' | 'stamps' | 'postcards' | 'regulars'>(
+    unread > 0 ? 'letters' : 'stamps'
+  );
+
+  // Opening the letters is reading them.
+  useEffect(() => {
+    if (tab === 'letters' && unread > 0) send({ type: 'MARK_LETTERS_READ' });
+  }, [tab, unread, send]);
 
   return (
     <div className="overlay overlay-book">
@@ -502,6 +528,7 @@ export function BookOverlay({ state, send }: { state: GameState; send: (a: Actio
         <div className="journal-tabs">
           {(
             [
+              ['letters', unread > 0 ? `Letters (${unread})` : 'Letters'],
               ['stamps', 'Station stamps'],
               ['postcards', 'Postcards'],
               ['regulars', 'Regulars'],
@@ -516,6 +543,50 @@ export function BookOverlay({ state, send }: { state: GameState; send: (a: Actio
             </button>
           ))}
         </div>
+
+
+        {tab === 'letters' && (
+          <div className="journal-letters">
+            {STORY_CHAINS.flatMap((chain) =>
+              chain.requests
+                .filter((req) => save.requests[req.id])
+                .map((req) => {
+                  const state = save.requests[req.id];
+                  const from = CHARACTER_BY_ID[req.characterId];
+                  const done = state.status === 'done';
+                  return (
+                    <Paper key={req.id} className={`journal-card letter-card ${done ? 'done' : ''}`}>
+                      <div className="journal-stamp-row">
+                        {from && (
+                          <PortraitMedallion colors={from.colors} silhouette={from.silhouette} size={52} />
+                        )}
+                        <div>
+                          <div className="workshop-card-head">
+                            {req.title}
+                            <span className="lease-keeper">
+                              {from?.name} · day {state.offeredDay}
+                              {done ? ` · done day ${state.doneDay}` : ''}
+                            </span>
+                          </div>
+                          <p className="letter-body">{req.letter}</p>
+                          <div className="workshop-effect">
+                            {done ? req.thanks : `${req.ask} ${progressLabel(save, req)}`}
+                          </div>
+                          {done && <p className="letter-change">{req.villageChange}</p>}
+                        </div>
+                      </div>
+                    </Paper>
+                  );
+                })
+            )}
+            {Object.keys(save.requests).length === 0 && (
+              <p className="store-none">
+                No letters yet. The regulars write when they have something to ask — and
+                they will.
+              </p>
+            )}
+          </div>
+        )}
 
         {tab === 'stamps' && (
           <div className="journal-grid">
@@ -570,7 +641,7 @@ export function BookOverlay({ state, send }: { state: GameState; send: (a: Actio
                         <span className="lease-keeper">{met ? c.role : 'Not yet met'}</span>
                       </div>
                       <p className="workshop-blurb">
-                        {met ? c.lines.first : c.lines.repeat[0]}
+                        {met ? greetingFor(save, c.id) : c.lines.repeat[0]}
                       </p>
                       <div className="journal-zone">
                         {c.lines.repeat.map((l, i) => (

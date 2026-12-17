@@ -46,6 +46,7 @@ export const BEATS: Beat[] = [
   },
   {
     id: 'waiting-room-first-sale',
+    characterId: 'nell',
     day: 3,
     requires: (s: Save) => s.zones.includes('waiting-room'),
     lines: [
@@ -64,6 +65,7 @@ export const BEATS: Beat[] = [
   },
   {
     id: 'tom-crates',
+    characterId: 'tom',
     day: 4,
     requires: (s: Save) => s.stamps.includes('first-train'),
     lines: [
@@ -90,6 +92,7 @@ export const BEATS: Beat[] = [
   },
   {
     id: 'priya-opens',
+    characterId: 'priya',
     day: 5,
     requires: (s: Save) => !!s.shops['priya-bakery'],
     lines: [
@@ -104,6 +107,28 @@ export const BEATS: Beat[] = [
     ],
     stamp: 'first-shop',
     postcard: 'priya-hall',
+  },
+  {
+    id: 'bert-asks',
+    characterId: 'bert',
+    day: 8,
+    lines: [
+      {
+        who: 'Bert',
+        text: 'Bert Tull. You will not know me, though I have been walking past the parcel office every morning for a week, working up to this.',
+      },
+      {
+        who: 'Bert',
+        text: 'I have the stock for a bookstall — three walls of shelving in there, and a stove pipe — and, my sister says, none of the nerve. She may be right. She usually is.',
+      },
+      { who: 'You', text: 'The parcel office is yours if you want it, Bert.' },
+      {
+        who: 'Bert',
+        text: 'Then I had better want it out loud. Sign me up when you are ready, and I shall try to look like a man who meant to.',
+      },
+    ],
+    postcard: 'bert-nerve',
+    unlockShop: 'bert-bookstall',
   },
   {
     id: 'village-notices',
