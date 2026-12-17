@@ -12,10 +12,8 @@ import { DECOR } from '../sim/content/decor';
 import { dayRng, pickN } from '../sim/rng';
 import { Stage } from '../art/Stage';
 import { ArtDefs, PaperOverlay } from '../art/defs';
-import { StationBuilding } from '../art/StationBuilding';
-import { Figure } from '../art/Crowd';
-import { Backdrop, PlatformSlab, Track } from '../art/zones/Platform';
-import { Bush, ForegroundCorners, LampPost, MilkChurn, Tree } from '../art/scenery';
+import { SpriteFigure } from '../art/Crowd';
+import { TitleBackdrop } from '../art/PaintedScene';
 import { Tag } from './Bubble';
 import { PortraitMedallion, StampPlate, Postcard } from './icons';
 
@@ -27,39 +25,9 @@ export function TitleScreen({ send, hasSave }: { send: (a: Action) => void; hasS
       <div className="frame">
         <Stage>
           <ArtDefs />
-          <Backdrop weather="clear" />
-          <Tree x={150} y={640} scale={1.15} swayDelay={0.8} />
-          <Tree x={1470} y={648} scale={1.05} blossom swayDelay={2.4} />
-          <Bush x={330} y={668} scale={0.95} flowers />
-          <Bush x={1290} y={672} scale={0.9} />
-          <Track y={690} />
-          <PlatformSlab y={754} weather="clear" />
-          <g transform="translate(470 330) scale(1.55)">
-            <StationBuilding state="broken" />
-          </g>
-          <LampPost x={1180} y={776} scale={1.05} />
-          <MilkChurn x={420} y={786} />
-          <MilkChurn x={452} y={788} scale={0.85} />
-          <g opacity="0.9">
-            <Figure
-              x={300}
-              y={820}
-              scale={1.2}
-              colors={{ hair: '#6B4A32', coat: '#5A8BA6', skin: '#E8C3A4' }}
-              pose={0}
-              facing={1}
-            />
-            <Figure
-              x={1380}
-              y={828}
-              scale={1.15}
-              colors={{ hair: '#3B2C24', coat: '#8C6BA8', skin: '#F0D2B8' }}
-              pose={0}
-              facing={-1}
-              hasHat
-            />
-          </g>
-          <ForegroundCorners />
+          <TitleBackdrop />
+          <SpriteFigure x={655} y={850} height={198} trade="souvenir" seed={1} facing={1} />
+          <SpriteFigure x={1330} y={852} height={204} trade="reading" seed={0} facing={-1} />
           <PaperOverlay width={1600} height={900} />
         </Stage>
 

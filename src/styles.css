@@ -1967,6 +1967,22 @@ p {
   animation: leafBlow 6.5s ease-in infinite;
 }
 
+/* Painted-scene weather: drizzle streaks fall, stove light breathes. */
+.anim-drizzle {
+  animation: drizzleFall 1.15s linear infinite;
+}
+@keyframes drizzleFall {
+  from { transform: translateY(-26px); }
+  to { transform: translateY(30px); }
+}
+.anim-stove-glow {
+  animation: stoveGlow 3.4s ease-in-out infinite;
+}
+@keyframes stoveGlow {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.65; }
+}
+
 /* Passengers step in from the train side when they first appear. */
 @keyframes passengerIn {
   from { transform: translateX(-120px); opacity: 0; }
@@ -2426,6 +2442,8 @@ p {
   .anim-rain,
   .anim-snow,
   .anim-leaf,
+  .anim-drizzle,
+  .anim-stove-glow,
   .anim-passenger-in,
   .anim-steam-burst,
   .anim-train-arrive,

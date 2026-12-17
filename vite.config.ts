@@ -12,7 +12,7 @@ export default defineConfig({
       // The manifest is hand-written in public/ and linked from index.html.
       manifest: false,
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,webmanifest,woff,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,webmanifest,woff,woff2,webp}'],
       },
     }),
   ],
