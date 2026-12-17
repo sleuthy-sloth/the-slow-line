@@ -3403,3 +3403,90 @@ button, .bubble-click, .zone-open, .listing, .rec-item, .scraptab, .keeper-tap {
     justify-content: space-between;
   }
 }
+
+/* ================================================================
+   Polish pass.
+   Portrait chrome sits on a navy-paper panel with a deckled top
+   edge instead of leftover navy; bubbles layer talking-over-idle;
+   landscape ribbons clear the corner buttons and day chip.
+   ================================================================ */
+
+/* Subtle paper grain in every letterbox / backdrop area. */
+.app {
+  background:
+    radial-gradient(rgba(246, 239, 222, 0.05) 1px, transparent 1.2px),
+    radial-gradient(120% 90% at 50% 0%, #33436a 0%, var(--navy-deep) 62%);
+  background-size: 5px 5px, 100% 100%;
+}
+
+.bubble-talking { z-index: 7; }
+.bubble-idle-wrap { z-index: 5; }
+.keeper-bubble { z-index: 8; }
+.bubble-inner { overflow-wrap: break-word; }
+
+@media (max-width: 640px) and (orientation: portrait) {
+  /* The panel below the painting: navy paper, warm at the top,
+     grain throughout, deckled where it meets the stage. */
+  .zonescreen .chrome {
+    background:
+      radial-gradient(rgba(246, 239, 222, 0.055) 1px, transparent 1.2px),
+      linear-gradient(180deg, #31436b 0%, #27365a 34%, var(--navy-deep) 100%);
+    background-size: 5px 5px, 100% 100%;
+    box-shadow: 0 -12px 28px rgba(10, 16, 30, 0.45);
+    padding-top: 18px;
+  }
+  .zonescreen .chrome::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -13px;
+    height: 14px;
+    pointer-events: none;
+    background: radial-gradient(circle at 8px 0, transparent 7px, #31436b 7.6px);
+    background-size: 16px 14px;
+    background-repeat: repeat-x;
+  }
+  .titlescreen {
+    background:
+      radial-gradient(rgba(246, 239, 222, 0.055) 1px, transparent 1.2px),
+      linear-gradient(180deg, #31436b 0%, var(--navy-deep) 55%);
+    background-size: 5px 5px, 100% 100%;
+  }
+  .titlescreen .title-copy {
+    box-shadow: 0 18px 40px rgba(8, 13, 26, 0.5), 0 3px 0 rgba(169, 122, 75, 0.35);
+  }
+  .title-menu-row .btn { white-space: nowrap; font-size: 15px; }
+  .morningscreen, .eveningscreen, .finalescreen {
+    background:
+      radial-gradient(rgba(246, 239, 222, 0.05) 1px, transparent 1.2px),
+      linear-gradient(180deg, #2e4066 0%, var(--navy-deep) 60%);
+    background-size: 5px 5px, 100% 100%;
+  }
+}
+
+/* Landscape phones: ribbons smaller and clear of the day chip above
+   and the corner buttons below. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .ribbons {
+    top: 12%;
+    right: calc(2px + env(safe-area-inset-right, 0px));
+    gap: 2px;
+    transform: scale(0.58);
+  }
+  .tr { right: calc(52px + env(safe-area-inset-right, 0px)); }
+  .bc { max-width: 46vw; }
+}
+
+/* Sheets and end-of-day screens keep their last button clear of the
+   corner buttons' corner. */
+.morningscreen, .eveningscreen, .finalescreen {
+  padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 640px) and (orientation: portrait) {
+  /* Keeper greeting pins to the right edge so its minimum width
+     never runs off the small stage. */
+  .keeper-bubble { left: auto !important; right: 6px; }
+  .bubble:has(.bubble-keeper) { min-width: 196px; max-width: 64vw; }
+}

@@ -101,7 +101,11 @@ export default function App() {
         />
       )}
 
-      <div className="corner-buttons">
+      {/* Corner buttons step aside whenever a sheet, dialogue or the
+          settings are open, so they never sit on readable content. */}
+      {(state.phase === 'title' || state.phase === 'zone') &&
+        !settingsOpen && state.overlay === 'none' && !state.enquiryFor && !state.dialogue && (
+        <div className="corner-buttons">
         {state.phase !== 'title' && (
           <button
             className="corner-btn"
@@ -118,7 +122,8 @@ export default function App() {
         >
           {settings.muted ? '🔇' : '🔔'}
         </button>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

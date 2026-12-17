@@ -245,6 +245,33 @@ export const sound = {
     tone({ freq: 620, endFreq: 840, duration: 0.18, gain: 0.016, type: 'triangle', attack: 0.05, bus: 'ambience' });
     tone({ freq: 840, endFreq: 540, duration: 0.3, gain: 0.015, type: 'triangle', delay: 0.17, attack: 0.03, bus: 'ambience' });
   },
+  /** Settings preview for the music slider: two piano notes, as in game. */
+  previewMusic(): void {
+    for (const [freq, delay] of [[523, 0], [784, 0.32]] as const) {
+      tone({ freq, duration: 1.6, type: 'triangle', gain: 0.03, delay, attack: 0.008, wet: true, bus: 'music' });
+      tone({ freq: freq * 2, duration: 0.9, type: 'sine', gain: 0.008, delay, attack: 0.008, wet: true, bus: 'music' });
+      tone({ freq: freq / 2, duration: 1.4, type: 'sine', gain: 0.012, delay, attack: 0.008, wet: true, bus: 'music' });
+    }
+  },
+  /** Settings preview for the ambience slider: one birdsong phrase. */
+  previewAmbience(): void {
+    let freq = 3200;
+    let delay = 0;
+    for (const dur of [0.11, 0.09, 0.14]) {
+      tone({
+        freq,
+        endFreq: freq * 0.88,
+        duration: dur,
+        gain: 0.014,
+        delay,
+        attack: 0.02,
+        wet: true,
+        bus: 'ambience',
+      });
+      freq *= 1.08;
+      delay += dur + 0.07;
+    }
+  },
 };
 
 export type Cue = keyof typeof sound;

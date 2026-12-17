@@ -183,14 +183,66 @@ export function ZoneScreen({
     place.slots[i % place.slots.length] + Math.floor(i / place.slots.length) * 36;
   const laneFor = (i: number) => place.lane - (i % 2) * 15;
 
-  const bubbles = active.map((p, i) => {
+  // Bubble layout with collision staggering: the talking bubble is placed
+  // first and keeps its spot; idle thought-bubbles step upward until they
+  // clear their neighbours, so a cluster never tucks one behind another.
+  // Effective widths account for the CSS minimum sizes on small screens,
+  // where a legible bubble is far wider than its design units suggest.
+  const stagePxW = Math.min(window.innerWidth, window.innerHeight * (16 / 9));
+  const portraitPhone = window.matchMedia('(max-width: 640px) and (orientation: portrait)').matches;
+  const landscapePhone = window.matchMedia('(max-height: 500px) and (orientation: landscape)').matches;
+  const minPx = (talking: boolean) =>
+    portraitPhone ? (talking ? 136 : 58) : landscapePhone ? (talking ? 150 : 58) : 0;
+  const effW = (talking: boolean, width: number) =>
+    Math.max(width, (minPx(talking) / Math.max(stagePxW, 1)) * 1600);
+  const effH = (talking: boolean) => (talking ? (portraitPhone ? 190 : 128) : 76);
+
+  interface Placed { x: number; y: number; w: number; h: number }
+  const placed: Placed[] = [];
+  if (keeperIn && keeper && keeperLine) {
+    placed.push({
+      x: Math.min(Math.max(KEEPER_PLACEMENT[keeper.shopId].bubbleX - 150, 24), 1600 - 430),
+      y: KEEPER_PLACEMENT[keeper.shopId].bubbleY - 96,
+      w: effW(true, 300),
+      h: 110,
+    });
+  }
+  const overlaps = (a: Placed, b: Placed) =>
+    a.x < b.x + b.w + 14 && a.x + a.w + 14 > b.x && a.y < b.y + b.h + 10 && a.y + a.h + 10 > b.y;
+
+  const bubbleSpots = active.map((p, i) => {
     const talking = p.state === 'enquiring';
     const width = talking ? 224 : 116;
     const lane = laneFor(i);
     const px = spotFor(i) + (talking ? 26 : 0);
-    // Small thought-bubble centred above the head, staggered by row.
-    const x = Math.min(Math.max(px - width / 2, 24), 1600 - width - 130);
+    const w = effW(talking, width);
+    const x = Math.min(Math.max(px - width / 2, 16), Math.max(16, 1600 - w - 16));
     const y = lane - place.height - (talking ? 118 : 72) - (i % 3) * 26;
+    return { p, i, talking, width, x, y, w, h: effH(talking) };
+  });
+  // Talking first, then idle left to right.
+  const layoutOrder = [...bubbleSpots].sort(
+    (a, b) => Number(b.talking) - Number(a.talking) || a.x - b.x
+  );
+  for (const spot of layoutOrder) {
+    const rect: Placed = { x: spot.x, y: spot.y, w: spot.w, h: spot.h };
+    let guard = 0;
+    while (placed.some((q) => overlaps(rect, q)) && guard < 8) {
+      rect.y -= 58;
+      guard += 1;
+      if (rect.y < 6) {
+        // No headroom left: nudge sideways instead of leaving the stage.
+        rect.y = spot.y;
+        rect.x = Math.min(rect.x + 90, Math.max(16, 1600 - rect.w - 16));
+        if (guard > 4) break;
+      }
+    }
+    spot.x = rect.x;
+    spot.y = Math.max(rect.y, 6);
+    placed.push({ x: spot.x, y: spot.y, w: spot.w, h: spot.h });
+  }
+
+  const bubbles = bubbleSpots.map(({ p, i, talking, width, x, y }) => {
     return (
       <Bubble
         key={p.id}
@@ -198,6 +250,7 @@ export function ZoneScreen({
         y={y}
         width={width}
         height={talking ? 104 : 58}
+        className={talking ? 'bubble-talking' : 'bubble-idle-wrap'}
         rotate={(i % 2 === 0 ? -1 : 1) * 1.2}
         onClick={() => {
           if (talking) send({ type: 'OPEN_ENQUIRY', passengerId: p.id });
@@ -232,7 +285,7 @@ export function ZoneScreen({
               {bubbles}
               {keeperIn && keeper && keeperLine && (
                 <Bubble
-                  x={Math.min(Math.max(KEEPER_PLACEMENT[keeper.shopId].bubbleX - 150, 24), 1600 - 300 - 130)}
+                  x={Math.min(Math.max(KEEPER_PLACEMENT[keeper.shopId].bubbleX - 150, 24), 1600 - 430)}
                   y={KEEPER_PLACEMENT[keeper.shopId].bubbleY - 96}
                   width={300}
                   height={86}
@@ -368,12 +421,12 @@ export function ZoneScreen({
             <WeatherGlyph weather={day.weather} size={32} />
             <span>{w.label}</span>
           </div>
-          {save.stamps.slice(-2).map((id) => (
-            <div className="chip chip-stamp" key={id}>
-              <span>{STAMP_BY_ID[id]?.station ?? 'STAMP'}</span>
+          {save.stamps.length > 0 && (
+            <div className="chip chip-stamp">
+              <span>{STAMP_BY_ID[save.stamps[save.stamps.length - 1]]?.station ?? 'STAMPS'}</span>
               <b>{save.stamps.length}/{STAMPS.length}</b>
             </div>
-          ))}
+          )}
           {/* Trains today: filled pips have been and gone. On a
               rail-replacement day the bus arrival gets a red pip. */}
           <div className="chip chip-trains" aria-label={`Arrival ${Math.min(day.trainIndex + 1, day.trains)} of ${day.trains}${day.busTrainIndex !== undefined ? ', one of them the replacement bus' : ''}`}>

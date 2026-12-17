@@ -96,12 +96,37 @@ export function SettingsSheet({
   const sheetRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const previouslyFocused = document.activeElement as HTMLElement | null;
     sheetRef.current?.querySelector<HTMLElement>('input, button')?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab' || !sheetRef.current) return;
+      // Keep focus inside the sheet while it is open.
+      const focusables = Array.from(
+        sheetRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.offsetParent !== null);
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      // Hand focus back to whatever opened the sheet (the gear, usually).
+      previouslyFocused?.focus?.();
+    };
   }, [onClose]);
 
   const set = (patch: Partial<Settings>) => onChange({ ...settings, ...patch });
@@ -135,12 +160,14 @@ export function SettingsSheet({
           hint="The piano, and the fête band"
           value={settings.music}
           onChange={(v) => set({ music: v })}
+          preview={() => sound.previewMusic()}
         />
         <VolumeSlider
           label="Ambience"
           hint="Birdsong, weather, the stove"
           value={settings.ambience}
           onChange={(v) => set({ ambience: v })}
+          preview={() => sound.previewAmbience()}
         />
         <VolumeSlider
           label="Effects"
