@@ -688,7 +688,7 @@ export function FinaleScreen({
                 key={c.id}
                 className={`finale-person ${save.met.includes(c.id) ? 'on' : ''}`}
               >
-                <PortraitMedallion colors={c.colors} silhouette={c.silhouette} size={62} />
+                <PortraitMedallion characterId={save.met.includes(c.id) ? c.id : undefined} colors={c.colors} silhouette={c.silhouette} size={62} />
                 <span>{save.met.includes(c.id) ? c.name : 'Not yet met'}</span>
               </div>
             ))}

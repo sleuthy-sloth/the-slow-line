@@ -61,6 +61,7 @@ export function DialogueOverlay({ state, send }: { state: GameState; send: (a: A
         <div className="dialogue-portrait">
           {character ? (
             <PortraitMedallion
+              characterId={character.id}
               colors={character.colors}
               silhouette={character.silhouette}
               size={132}
@@ -553,7 +554,7 @@ export function VillageOverlay({ state, send }: { state: GameState; send: (a: Ac
             return (
               <Paper key={c.id} className="workshop-card villager-card">
                 <div className="villager-row">
-                  <PortraitMedallion colors={c.colors} silhouette={c.silhouette} size={58} />
+                  <PortraitMedallion characterId={met ? c.id : undefined} colors={c.colors} silhouette={c.silhouette} size={58} />
                   <div>
                     <div className="workshop-card-head">
                       {met ? c.name : 'A stranger'}
@@ -668,7 +669,7 @@ export function BookOverlay({ state, send }: { state: GameState; send: (a: Actio
               return (
                 <Paper key={k.shopId} className={`journal-card letter-card${order.done ? ' done' : ''}`}>
                   <div className="journal-stamp-row">
-                    <PortraitMedallion colors={from.colors} silhouette={from.silhouette} size={52} />
+                    <PortraitMedallion characterId={from.id} colors={from.colors} silhouette={from.silhouette} size={52} />
                     <div>
                       <div className="workshop-card-head">
                         {from.name.split(' ')[0]}’s order for today
@@ -695,7 +696,7 @@ export function BookOverlay({ state, send }: { state: GameState; send: (a: Actio
                     <Paper key={req.id} className={`journal-card letter-card ${done ? 'done' : ''}`}>
                       <div className="journal-stamp-row">
                         {from && (
-                          <PortraitMedallion colors={from.colors} silhouette={from.silhouette} size={52} />
+                          <PortraitMedallion characterId={from.id} colors={from.colors} silhouette={from.silhouette} size={52} />
                         )}
                         <div>
                           <div className="workshop-card-head">
@@ -830,6 +831,7 @@ export function BookOverlay({ state, send }: { state: GameState; send: (a: Actio
                 <Paper key={c.id} className="journal-card">
                   <div className="journal-stamp-row">
                     <PortraitMedallion
+                      characterId={met ? c.id : undefined}
                       colors={c.colors}
                       silhouette={c.silhouette}
                       size={68}

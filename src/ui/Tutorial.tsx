@@ -201,7 +201,7 @@ export function Tutorial({ state }: { state: GameState }) {
   return (
     <div className={`tutorial-prompt tutorial-${step.id}`} role="note" aria-live="polite">
       <div className="tutorial-portrait">
-        <PortraitMedallion colors={agnes.colors} silhouette={agnes.silhouette} size={46} />
+        <PortraitMedallion characterId={agnes.id} colors={agnes.colors} silhouette={agnes.silhouette} size={46} />
         <span>Agnes</span>
       </div>
       <p className="tutorial-text">{step.text}</p>

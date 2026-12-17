@@ -12,7 +12,7 @@ export default defineConfig({
       // The manifest is hand-written in public/ and linked from index.html.
       manifest: false,
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,webmanifest,woff,woff2,webp}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff,woff2,webp}'],
       },
     }),
   ],
@@ -26,7 +26,7 @@ export default defineConfig({
         // chunk: each file stays under Workbox's 2 MiB precache limit,
         // and the art stays cached across code-only updates.
         manualChunks(id) {
-          if (id.includes('/src/assets/figure-') || id.includes('/src/assets/train') || id.includes('/src/assets/bus') || id.includes('/src/assets/keeper-')) return 'sprites';
+          if (id.includes('/src/assets/figure-') || id.includes('/src/assets/train') || id.includes('/src/assets/bus') || id.includes('/src/assets/keeper-') || id.includes('/src/assets/portrait-')) return 'sprites';
           if (id.includes('platform-summer') || id.includes('platform-autumn') || id.includes('platform-winter')) return 'seasons';
           if (id.includes('/src/assets/')) return 'paintings';
         },

@@ -13,7 +13,7 @@ import { ArtDefs, PaperOverlay } from '../art/defs';
 import { PaintedBackdrop } from '../art/PaintedScene';
 import { SpriteFigure, TrainSprite, BusSprite, KeeperFigure, KEEPER_PLACEMENT } from '../art/Crowd';
 import { Bubble, Tag } from './Bubble';
-import { Coin, ScrapTab, TabGlyph, TradeBadge, WeatherGlyph } from './icons';
+import { Coin, PortraitMedallion, ScrapTab, TabGlyph, TradeBadge, WeatherGlyph } from './icons';
 import { unreadLetters } from '../sim/requests';
 import { availableLoanBooks, hasLendingShelf, unreadLoanNotes } from '../sim/lending';
 import { KEEPER_BY_ZONE } from '../sim/content/keepers';
@@ -241,10 +241,20 @@ export function ZoneScreen({
                   onClick={tapKeeper}
                 >
                   <div className="bubble-keeper">
-                    <div className="bubble-keeper-name">
-                      {CHARACTER_BY_ID[keeper.characterId]?.name.split(' ')[0]}
+                    {CHARACTER_BY_ID[keeper.characterId] && (
+                      <PortraitMedallion
+                        characterId={keeper.characterId}
+                        colors={CHARACTER_BY_ID[keeper.characterId].colors}
+                        silhouette={CHARACTER_BY_ID[keeper.characterId].silhouette}
+                        size={44}
+                      />
+                    )}
+                    <div>
+                      <div className="bubble-keeper-name">
+                        {CHARACTER_BY_ID[keeper.characterId]?.name.split(' ')[0]}
+                      </div>
+                      <div>{keeperLine}</div>
                     </div>
-                    <div>{keeperLine}</div>
                   </div>
                 </Bubble>
               )}
@@ -457,7 +467,7 @@ export function ZoneScreen({
           {!done && (
             <div className="hint">
               {active.length > 0
-                ? 'Click a bubble to help, or a passenger to let them browse.'
+                ? 'Tap a bubble to help, or a passenger to let them browse.'
                 : day.trainIndex === day.busTrainIndex
                   ? 'The platform is empty. The replacement bus is on its way.'
                   : 'The platform is empty. Another train is on its way.'}

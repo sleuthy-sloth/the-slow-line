@@ -1,6 +1,20 @@
 import { C, ink } from '../art/palette';
 import type { Trade } from '../sim/types';
 import { TRADE_META } from '../sim/content/trades';
+import portraitAgnes from '../assets/portrait-agnes';
+import portraitTom from '../assets/portrait-tom';
+import portraitNell from '../assets/portrait-nell';
+import portraitPriya from '../assets/portrait-priya';
+import portraitBert from '../assets/portrait-bert';
+
+/** Painted portrait medallions, by character id. */
+const PORTRAITS: Record<string, string> = {
+  agnes: portraitAgnes,
+  tom: portraitTom,
+  nell: portraitNell,
+  priya: portraitPriya,
+  bert: portraitBert,
+};
 
 /**
  * Letterpress glyphs. All icons are drawn with a 40×40 box and a single stroke
@@ -258,14 +272,28 @@ export function Postcard({
 }
 
 export function PortraitMedallion({
+  characterId,
   colors,
   silhouette,
   size = 80,
 }: {
+  characterId?: string;
   colors: { hair: string; coat: string; accent?: string; skin: string };
   silhouette: 'hat' | 'apron' | 'scarf' | 'cap';
   size?: number;
 }) {
+  const painted = characterId ? PORTRAITS[characterId] : undefined;
+  if (painted) {
+    return (
+      <span
+        className="portrait-medallion"
+        style={{ width: size, height: size, background: `${colors.coat}38` }}
+        aria-hidden
+      >
+        <img src={painted} alt="" draggable={false} />
+      </span>
+    );
+  }
   return (
     <svg width={size} height={size} viewBox="0 0 80 80" aria-hidden>
       <circle cx="40" cy="40" r="37" fill={colors.coat} opacity="0.22" />
