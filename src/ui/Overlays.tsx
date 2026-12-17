@@ -17,6 +17,14 @@ import { STORY_CHAINS } from '../sim/content/requests';
 import { greetingFor, openRequestFor, progressLabel, unreadLetters } from '../sim/requests';
 import { KEEPERS } from '../sim/content/keepers';
 import { askLine, orderFor, orderLabel } from '../sim/orders';
+import {
+  availableLoanBooks,
+  bestLoanBook,
+  dueLabel,
+  hasLendingShelf,
+  loansOut,
+  unreadLoanNotes,
+} from '../sim/lending';
 import { Coin, PortraitMedallion, Postcard, StampPlate, TradeBadge } from './icons';
 
 function CloseBar({ send, label = 'Back' }: { send: (a: Action) => void; label?: string }) {
@@ -141,6 +149,49 @@ export function RecommendOverlay({ state, send }: { state: GameState; send: (a: 
               ))
             )}
           </div>
+
+          {p.trade === 'reading' && hasLendingShelf(save) && (
+            <div className="rec-lend">
+              {(() => {
+                const copy = bestLoanBook(save, p.enquiry.wants.map((w) => w.tag));
+                if (!copy)
+                  return (
+                    <p className="rec-lend-note">
+                      The lending shelf is bare — all three books are out. They come back.
+                    </p>
+                  );
+                const met = p.enquiry.wants.filter((w) => copy.tags.includes(w.tag)).length;
+                return (
+                  <>
+                    <div className="rec-lend-head">
+                      <span>Or lend, free</span>
+                      <span className="rec-lend-match">
+                        {met === p.enquiry.wants.length
+                          ? 'fits what they asked for'
+                          : met > 0
+                            ? 'near enough, and kind'
+                            : 'not what they asked for, but a book is a book'}
+                      </span>
+                    </div>
+                    <p className="rec-lend-note">
+                      <i>{copy.name}</i> is on the lending shelf. No coins change hands;
+                      it comes back in a few days, sometimes with a note inside.
+                    </p>
+                    <button
+                      className="btn btn-paper"
+                      onClick={() => {
+                        send({ type: 'LEND', passengerId: p.id, bookId: copy.id });
+                        setSelected(null);
+                        setTrade(null);
+                      }}
+                    >
+                      Lend it instead
+                    </button>
+                  </>
+                );
+              })()}
+            </div>
+          )}
 
           <div className="rec-foot">
             <button
@@ -282,6 +333,36 @@ export function StoreOverlay({ state, send }: { state: GameState; send: (a: Acti
               >
                 Shelve everything
               </button>
+            )}
+
+            <h3>The lending shelf</h3>
+            {!hasLendingShelf(save) ? (
+              <p className="store-none">
+                No lending shelf yet. The workshop could put one up — three books,
+                lent free, back in a few days.
+              </p>
+            ) : (
+              <div className="store-lending">
+                {availableLoanBooks(save).map((book) => (
+                  <div className="store-line" key={book.id}>
+                    <span>{book.name}</span>
+                    <span className="store-qty">on the shelf</span>
+                  </div>
+                ))}
+                {loansOut(save).map((loan) => (
+                  <div className="store-line" key={loan.id}>
+                    <span>{STOCK_BY_ID[loan.bookId]?.name ?? loan.bookId}</span>
+                    <span className="store-qty">
+                      with {loan.borrower} · {dueLabel(loan, save.day)}
+                    </span>
+                  </div>
+                ))}
+                <p className="store-none">
+                  {save.loanNotes.length === 0
+                    ? 'Nothing has come back inside a book yet.'
+                    : `${save.loanNotes.length} note${save.loanNotes.length === 1 ? '' : 's'} and bookmark${save.loanNotes.length === 1 ? '' : 's'} kept in the journal.`}
+                </p>
+              </div>
             )}
 
             <h3>The station itself</h3>
@@ -517,14 +598,20 @@ export function VillageOverlay({ state, send }: { state: GameState; send: (a: Ac
 export function BookOverlay({ state, send }: { state: GameState; send: (a: Action) => void }) {
   const save = state.save;
   const unread = unreadLetters(save);
-  const [tab, setTab] = useState<'letters' | 'stamps' | 'postcards' | 'regulars'>(
-    unread > 0 ? 'letters' : 'stamps'
+  const unreadNotes = unreadLoanNotes(save);
+  const [tab, setTab] = useState<'letters' | 'notes' | 'stamps' | 'postcards' | 'regulars'>(
+    unread > 0 ? 'letters' : unreadNotes > 0 ? 'notes' : 'stamps'
   );
 
   // Opening the letters is reading them.
   useEffect(() => {
     if (tab === 'letters' && unread > 0) send({ type: 'MARK_LETTERS_READ' });
   }, [tab, unread, send]);
+
+  // Opening the lending notes is reading them, too.
+  useEffect(() => {
+    if (tab === 'notes' && unreadNotes > 0) send({ type: 'MARK_LOAN_NOTES_READ' });
+  }, [tab, unreadNotes, send]);
 
   return (
     <div className="overlay overlay-book">
@@ -538,6 +625,7 @@ export function BookOverlay({ state, send }: { state: GameState; send: (a: Actio
           {(
             [
               ['letters', unread > 0 ? `Letters (${unread})` : 'Letters'],
+              ['notes', unreadNotes > 0 ? `Lending notes (${unreadNotes})` : 'Lending notes'],
               ['stamps', 'Station stamps'],
               ['postcards', 'Postcards'],
               ['regulars', 'Regulars'],
@@ -617,6 +705,65 @@ export function BookOverlay({ state, send }: { state: GameState; send: (a: Actio
                 No letters yet. The regulars write when they have something to ask — and
                 they will.
               </p>
+            )}
+          </div>
+        )}
+
+        {tab === 'notes' && (
+          <div className="journal-letters">
+            {!hasLendingShelf(save) ? (
+              <p className="store-none">
+                No lending shelf yet. Put one up from the workshop and the books will
+                start coming back with things inside them.
+              </p>
+            ) : (
+              <>
+                <Paper className="journal-card letter-card">
+                  <div className="workshop-card-head">
+                    The lending shelf
+                    <span className="lease-keeper">
+                      {availableLoanBooks(save).length} in · {loansOut(save).length} out ·{' '}
+                      {save.loansMade} lent all run
+                    </span>
+                  </div>
+                  {loansOut(save).length === 0 ? (
+                    <p className="letter-body">All three books are home.</p>
+                  ) : (
+                    loansOut(save).map((loan) => (
+                      <p className="letter-body" key={loan.id}>
+                        <i>{STOCK_BY_ID[loan.bookId]?.name ?? loan.bookId}</i> is with{' '}
+                        {loan.borrower}, {dueLabel(loan, save.day)}.
+                      </p>
+                    ))
+                  )}
+                </Paper>
+                {[...save.loanNotes].reverse().map((note) => (
+                  <Paper key={note.id} className="journal-card letter-card done">
+                    <div className="workshop-card-head">
+                      {note.kind === 'bookmark'
+                        ? 'A bookmark, left behind'
+                        : note.kind === 'note'
+                          ? 'A note inside the cover'
+                          : 'A note, and a bookmark'}
+                      <span className="lease-keeper">
+                        {STOCK_BY_ID[note.bookId]?.name ?? note.bookId} · back day {note.day}
+                      </span>
+                    </div>
+                    <p className="letter-body">“{note.text}”</p>
+                    <div className="workshop-effect">
+                      Brought back by {note.borrower}.
+                      {note.coins > 0
+                        ? ` ${note.coins} coin${note.coins === 1 ? '' : 's'} tucked inside for the tin.`
+                        : ''}
+                    </div>
+                  </Paper>
+                ))}
+                {save.loanNotes.length === 0 && (
+                  <p className="store-none">
+                    Nothing has come back inside a book yet. Give them a few days.
+                  </p>
+                )}
+              </>
             )}
           </div>
         )}

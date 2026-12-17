@@ -55,6 +55,13 @@ export function useGame() {
       sound.shopBell();
       sound.coin();
     }
+    // A book lent, or back with something inside it: a page turned.
+    if (
+      (now.save.loans?.length ?? 0) !== (before.save.loans?.length ?? 0) ||
+      (now.save.loanNotes?.length ?? 0) > (before.save.loanNotes?.length ?? 0)
+    ) {
+      sound.page();
+    }
     // New stamps and postcards.
     if (now.save.stamps.length > before.save.stamps.length) {
       sound.stamp();

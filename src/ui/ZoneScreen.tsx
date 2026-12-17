@@ -14,6 +14,7 @@ import { SpriteFigure, TrainSprite, BusSprite, KeeperFigure, KEEPER_PLACEMENT } 
 import { Bubble, Tag } from './Bubble';
 import { Coin, ScrapTab, TabGlyph, TradeBadge, WeatherGlyph } from './icons';
 import { unreadLetters } from '../sim/requests';
+import { availableLoanBooks, hasLendingShelf, unreadLoanNotes } from '../sim/lending';
 import { KEEPER_BY_ZONE } from '../sim/content/keepers';
 import { askLine, greetingLine, orderFor, orderLabel } from '../sim/orders';
 import { CHARACTER_BY_ID } from '../sim/content/characters';
@@ -272,6 +273,8 @@ export function ZoneScreen({
             bakeryOpen={!!save.shops['priya-bakery']}
             stoveLit={restore.stove}
             eventId={day.eventId}
+            lendingShelf={hasLendingShelf(save)}
+            loanCopiesIn={availableLoanBooks(save).length}
           />
 
           {/* The train itself, briefly: carriages roll in along the track,
@@ -427,7 +430,7 @@ export function ZoneScreen({
         {/* Bottom-left: scrapbook tabs */}
         <div className="bl">
           <ScrapTab n={1} label="Notice board" icon={<TabGlyph which="notice" />} onClick={() => send({ type: 'OVERLAY', overlay: 'village' })} />
-          <ScrapTab n={2} label="Journal" badge={unreadLetters(save)} icon={<TabGlyph which="journal" />} onClick={() => send({ type: 'OVERLAY', overlay: 'book' })} />
+          <ScrapTab n={2} label="Journal" badge={unreadLetters(save) + unreadLoanNotes(save)} icon={<TabGlyph which="journal" />} onClick={() => send({ type: 'OVERLAY', overlay: 'book' })} />
           <ScrapTab n={3} label="Workshop" icon={<TabGlyph which="workshop" />} onClick={() => send({ type: 'OVERLAY', overlay: 'workshop' })} />
           <ScrapTab n={4} label="The station" icon={<TabGlyph which="station" />} onClick={() => send({ type: 'OVERLAY', overlay: 'store' })} />
         </div>

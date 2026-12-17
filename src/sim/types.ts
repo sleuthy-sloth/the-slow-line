@@ -184,6 +184,33 @@ export interface KeeperOrder {
   bonus: number;
 }
 
+/** A book out on loan from the lending shelf (roadmap #5). */
+export interface Loan {
+  id: string;
+  /** Stock item id of the loan copy (a Reading title). */
+  bookId: string;
+  /** Who took it: a regular's name, or a stranger the village knows by sight. */
+  borrower: string;
+  characterId?: string;
+  outDay: number;
+  /** Morning it comes back to the shelf. */
+  dueDay: number;
+}
+
+/** What came back inside a returned book: a note, a bookmark, or both. */
+export interface LoanNote {
+  id: string;
+  bookId: string;
+  borrower: string;
+  /** Morning the book came back. */
+  day: number;
+  kind: 'note' | 'bookmark' | 'note-and-bookmark';
+  text: string;
+  /** Coins tucked inside as a thank-you, 0 most of the time. */
+  coins: number;
+  read: boolean;
+}
+
 export interface Save {
   version: number;
   createdAt: number;
@@ -215,6 +242,12 @@ export interface Save {
   villageRevealed: string[];
   /** Today's keeper orders, keyed by shop id (roadmap #4). */
   orders: Record<string, KeeperOrder>;
+  /** Books out on loan from the lending shelf (roadmap #5). */
+  loans: Loan[];
+  /** Notes and bookmarks found inside returned books, oldest first. */
+  loanNotes: LoanNote[];
+  /** How many loans the shelf has made all run. */
+  loansMade: number;
   saves: DayState | null;
   muted: boolean;
   tutorialDone: boolean;

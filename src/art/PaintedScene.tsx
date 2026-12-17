@@ -333,6 +333,51 @@ function FeteBunting({ interior }: { interior?: boolean }) {
   );
 }
 
+/**
+ * The lending shelf (roadmap #5): a small wall shelf over the waiting
+ * room bench, once restored. The three taller books are the loan
+ * copies — a gap where one is out on loan, so the shelf tells the
+ * truth at a glance.
+ */
+function LendingShelfProp({ copiesIn }: { copiesIn: number }) {
+  const spines = [
+    { x: 0, w: 13, h: 44, fill: '#7A4A3A', loan: false },
+    { x: 15, w: 16, h: 52, fill: '#5E4A7A', loan: true },
+    { x: 33, w: 12, h: 40, fill: '#4E6B57', loan: false },
+    { x: 47, w: 16, h: 54, fill: '#6B5B8C', loan: true },
+    { x: 65, w: 13, h: 43, fill: '#96604A', loan: false },
+    { x: 80, w: 16, h: 50, fill: '#54486E', loan: true },
+    { x: 98, w: 12, h: 41, fill: '#7A6A42', loan: false },
+  ];
+  let loanSeen = 0;
+  return (
+    <g pointerEvents="none" className="anim-event-fade">
+      <ellipse cx="962" cy="438" rx="105" ry="62" fill="url(#glowGold)" opacity="0.35" />
+      {/* shadow on the wall, then the board and its brackets */}
+      <rect x="900" y="452" width="128" height="10" rx="3" fill="rgba(60,44,30,0.35)" />
+      <rect x="898" y="446" width="128" height="9" rx="3" fill="#6B4A32" />
+      <rect x="898" y="446" width="128" height="3" rx="2" fill="#8A6544" />
+      <path d="M 908 455 l 0 16 l 14 -16 Z" fill="#54382A" />
+      <path d="M 1016 455 l 0 16 l -14 -16 Z" fill="#54382A" />
+      {spines.map((b, i) => {
+        if (b.loan) {
+          loanSeen += 1;
+          if (loanSeen > copiesIn) return null; // out on loan: a gap
+        }
+        return (
+          <g key={i}>
+            <rect x={906 + b.x} y={446 - b.h} width={b.w} height={b.h} rx="2" fill={b.fill} />
+            <rect x={906 + b.x} y={446 - b.h} width="3" height={b.h} fill="rgba(255,244,220,0.25)" />
+            <rect x={906 + b.x + 2} y={446 - b.h + 7} width={b.w - 4} height="2.4" fill="rgba(232,220,192,0.75)" />
+          </g>
+        );
+      })}
+      {/* a little brass label under the shelf */}
+      <rect x="946" y="458" width="34" height="7" rx="2" fill="#C9A45B" opacity="0.9" />
+    </g>
+  );
+}
+
 export function PaintedBackdrop({
   zone,
   weather,
@@ -342,6 +387,8 @@ export function PaintedBackdrop({
   bakeryOpen = false,
   stoveLit = false,
   eventId,
+  lendingShelf = false,
+  loanCopiesIn = 3,
 }: {
   zone: PaintedZone;
   weather: Weather;
@@ -358,6 +405,10 @@ export function PaintedBackdrop({
   stoveLit?: boolean;
   /** Today's event: the fête repaints the platform for one day. */
   eventId?: string;
+  /** The lending shelf is up in the waiting room (roadmap #5). */
+  lendingShelf?: boolean;
+  /** Loan copies currently home, 0–3: gaps on the shelf for the rest. */
+  loanCopiesIn?: number;
 }) {
   const base =
     zone === 'platform' ? platformWorn : zone === 'waiting-room' ? waitingRoom : goodsYard;
@@ -441,6 +492,10 @@ export function PaintedBackdrop({
           <ellipse cx="1162" cy="462" rx="150" ry="42" fill="url(#glowGold)" opacity="0.45" className="anim-stove-glow" />
           <ellipse cx="1296" cy="392" rx="52" ry="48" fill="url(#glowGold)" className="anim-lamp" style={{ animationDelay: '1.1s' }} />
         </g>
+      )}
+
+      {zone === 'waiting-room' && lendingShelf && (
+        <LendingShelfProp copiesIn={loanCopiesIn} />
       )}
 
       <WeatherLayer weather={weather} interior={zone === 'waiting-room'} />

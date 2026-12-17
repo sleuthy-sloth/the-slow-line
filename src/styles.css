@@ -2879,3 +2879,48 @@ body[data-tutorial='ledger'] .ledger {
   .bubble-keeper-name { font-size: 7px; }
   .chip-order { max-width: 190px; }
 }
+
+/* ------------------------------------------------------ Lending shelf */
+.rec-lend {
+  border: 1.5px dashed var(--trade-reading, #7b6e8a);
+  border-radius: 5px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: rgba(123, 110, 138, 0.08);
+}
+
+.rec-lend-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(12px, 1.3vw, 15px);
+  color: var(--station-deep);
+}
+
+.rec-lend-match {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.78em;
+  color: var(--ink-soft);
+}
+
+.rec-lend-note {
+  font-size: clamp(11px, 1.2vw, 13.5px);
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.rec-lend .btn {
+  align-self: flex-start;
+}
+
+.store-lending {
+  display: flex;
+  flex-direction: column;
+}

@@ -25,6 +25,16 @@ import {
 } from './requests';
 import { CHARACTER_BY_ID } from './content/characters';
 import { ensureOrders, missedYesterday, noteOrderSold, thanksLine } from './orders';
+import {
+  AUTO_LOAN_CHANCE,
+  lendBook,
+  loansStartedOn,
+  markLoanNotesRead,
+  processReturns,
+  returnNotice,
+} from './lending';
+import { LEND_REPLIES } from './content/lending';
+import { pick } from './rng';
 
 export type Phase = 'title' | 'morning' | 'zone' | 'evening' | 'finale';
 
@@ -80,6 +90,7 @@ export type Action =
   | { type: 'OPEN_ENQUIRY'; passengerId: string }
   | { type: 'CLOSE_ENQUIRY' }
   | { type: 'RECOMMEND'; passengerId: string; itemId: string }
+  | { type: 'LEND'; passengerId: string; bookId: string }
   | { type: 'LEAVE'; passengerId: string }
   | { type: 'CLOSE_UP' }
   | { type: 'NEXT_DAY' }
@@ -93,6 +104,7 @@ export type Action =
   | { type: 'OVERLAY'; overlay: GameState['overlay'] }
   | { type: 'TOGGLE_MUTE' }
   | { type: 'MARK_LETTERS_READ' }
+  | { type: 'MARK_LOAN_NOTES_READ' }
   | { type: 'NOTICE'; text: string | null }
   | { type: 'RESTART' };
 
@@ -329,6 +341,30 @@ export function reducer(state: GameState, action: Action): GameState {
         };
       }
 
+      // A disappointed reader and a lending shelf: press a book on
+      // them instead of sending them away empty-handed (roadmap #5).
+      // One such loan a day, so the shelf is kindness, not a library
+      // van; an explicit lend in an enquiry is the player's call.
+      if (
+        p.trade === 'reading' &&
+        loansStartedOn(save, day.day) === 0 &&
+        rng() < AUTO_LOAN_CHANCE
+      ) {
+        const lent = lendBook(save, { day: day.day, passenger: p }, rng);
+        if (lent) {
+          passengers[idx] = {
+            ...passengers[idx],
+            state: 'leaving',
+            stack: [...passengers[idx].stack, `borrowed ${lent.book.name}`],
+          };
+          return {
+            ...state,
+            save: { ...lent.save, saves: { ...day, passengers } },
+            notice: `${lent.loan.borrower} borrowed ${lent.book.name} from the lending shelf. Back in a few days.`,
+          };
+        }
+      }
+
       passengers[idx] = { ...passengers[idx], state: 'leaving' };
       return { ...state, save: { ...save, saves: { ...day, passengers } } };
     }
@@ -413,6 +449,49 @@ export function reducer(state: GameState, action: Action): GameState {
       return sold ? withOrderSale(settled, p.trade) : settled;
     }
 
+    case 'LEND': {
+      // Offer the lending copy instead of a sale (roadmap #5). Free,
+      // always back in a few days, and judged kindly: a book that
+      // fits what they asked for glimmers like a perfect match, and
+      // even a near miss is a kindness, never a shrug.
+      const save = state.save;
+      const day = save.saves;
+      if (!day) return state;
+      const p = day.passengers.find((x) => x.id === action.passengerId);
+      if (!p || !p.enquiry || p.trade !== 'reading') return state;
+      const rng = dayRng(save.seed + day.day * 71 + save.loansMade, day.day);
+      const lent = lendBook(save, { day: day.day, passenger: p, bookId: action.bookId }, rng);
+      if (!lent) return { ...state, notice: 'That copy is already out on loan.' };
+      const met = p.enquiry.wants.filter((w) => lent.book.tags.includes(w.tag)).length;
+      const perfect = met === p.enquiry.wants.length;
+      const glimmer = { ...day.glimmer };
+      glimmer.reading = Math.min(
+        0.36,
+        (glimmer.reading ?? 0) + (perfect ? GLIMMER_PERFECT : GLIMMER_PARTIAL)
+      );
+      const passengers = day.passengers.map((x) =>
+        x.id === p.id
+          ? {
+              ...x,
+              state: 'browsing' as const,
+              enquiry: undefined,
+              purchases: x.purchases + 1,
+              stack: [...x.stack, `borrowed ${lent.book.name}`],
+            }
+          : x
+      );
+      return {
+        ...state,
+        save: {
+          ...lent.save,
+          reputation: save.reputation + (perfect ? 1 : 0),
+          saves: { ...day, passengers, glimmer },
+        },
+        enquiryFor: null,
+        notice: `${pick(rng, LEND_REPLIES)} (${lent.book.name}, back day ${lent.loan.dueDay}.)`,
+      };
+    }
+
     case 'LEAVE': {
       const day = state.save.saves;
       if (!day) return state;
@@ -484,6 +563,17 @@ export function reducer(state: GameState, action: Action): GameState {
         summary: null,
       });
 
+      // Lending-shelf returns come back with the morning (roadmap
+      // #5), whatever was left inside them and all.
+      const returned = processReturns(next.save, nextDay);
+      if (returned.events.length > 0) {
+        next = {
+          ...next,
+          save: returned.save,
+          notice: next.dialogue ? next.notice : returnNotice(returned.events),
+        };
+      }
+
       // Letters from the regulars arrive with the morning.
       if (nextDay <= RULES.finalDay) {
         const morning = morningRequests(next.save, nextDay);
@@ -491,7 +581,9 @@ export function reducer(state: GameState, action: Action): GameState {
           next = {
             ...next,
             save: morning.save,
-            notice: next.dialogue ? next.notice : requestNotice(morning.events),
+            notice: next.dialogue
+              ? next.notice
+              : [next.notice, requestNotice(morning.events)].filter(Boolean).join(' ') || null,
           };
         }
       }
@@ -653,6 +745,9 @@ export function reducer(state: GameState, action: Action): GameState {
 
     case 'MARK_LETTERS_READ':
       return { ...state, save: markLettersRead(state.save) };
+
+    case 'MARK_LOAN_NOTES_READ':
+      return { ...state, save: markLoanNotesRead(state.save) };
 
     case 'TOGGLE_MUTE':
       return { ...state, save: { ...state.save, muted: !state.save.muted } };

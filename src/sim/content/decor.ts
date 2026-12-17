@@ -111,6 +111,18 @@ export const DECOR: DecorItem[] = [
     restoreState: 'repaired',
   },
   {
+    id: 'lending-shelf',
+    name: 'The lending shelf',
+    slot: 'interior',
+    blurb: 'Three books that belong to the station. Lent free, back in a few days, sometimes with a note inside.',
+    cost: 24,
+    upkeep: 0,
+    trade: 'reading',
+    bonus: 0.02,
+    effect: '+2% reading · three books to lend, free',
+    restoreState: 'repaired',
+  },
+  {
     id: 'tea-urn',
     name: 'The urn, working',
     slot: 'interior',

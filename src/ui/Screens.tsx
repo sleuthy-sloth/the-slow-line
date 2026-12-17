@@ -2,6 +2,7 @@ import type { Action, GameState } from '../sim/reducer';
 import { unreadLetters } from '../sim/requests';
 import { KEEPERS } from '../sim/content/keepers';
 import { missedYesterday, orderFor, orderLabel } from '../sim/orders';
+import { dueLabel, hasLendingShelf, loansOut } from '../sim/lending';
 import { RULES } from '../sim/rules';
 import { ZONES } from '../sim/content/zones';
 import { STAMPS, STAMP_BY_ID, pendingVillageNews } from '../sim/content/stamps';
@@ -96,6 +97,12 @@ export function listingsForDay(seed: number, day: number): Classified[] {
 }
 
 export function decorListingForDay(seed: number, day: number, owned: string[]) {
+  // The lending shelf is offered in the classifieds on day 4, so every
+  // stationmaster meets the idea while there is still time for the
+  // books to come back with notes in them (roadmap #5).
+  if (day === 4 && !owned.includes('lending-shelf')) {
+    return DECOR.find((d) => d.id === 'lending-shelf') ?? null;
+  }
   const rng = dayRng(seed, day * 97 + 3);
   const pool = DECOR.filter((d) => !owned.includes(d.id));
   if (pool.length === 0) return null;
@@ -186,6 +193,18 @@ export function MorningScreen({ state, send }: { state: GameState; send: (a: Act
                 </p>
               );
             })}
+            {save.loanNotes
+              .filter((n) => n.day === day)
+              .map((n) => (
+                <p key={n.id} className="np-village-news">
+                  <b>Back on the lending shelf:</b> {STOCK_BY_ID[n.bookId]?.name ?? 'A book'},
+                  brought back by {n.borrower}.{' '}
+                  {n.kind === 'bookmark'
+                    ? 'Something was left in it as a bookmark — it is in the journal.'
+                    : 'There is a note inside — it is in the journal.'}
+                  {n.coins > 0 ? ` ${n.coins} coin${n.coins === 1 ? '' : 's'} tucked in for the tin.` : ''}
+                </p>
+              ))}
             {pendingVillageNews(save).map((stamp) => (
               <p key={stamp.id} className="np-village-news">
                 <b>Overnight in the village:</b> {stamp.villageLine}
@@ -368,6 +387,13 @@ export function EveningScreen({ state, send }: { state: GameState; send: (a: Act
               band has gone home humming.
             </p>
           )}
+          {hasLendingShelf(save) && loansOut(save).length > 0 && (
+            <p className="ledger-event">
+              Out on loan: {loansOut(save)
+                .map((l) => `${STOCK_BY_ID[l.bookId]?.name ?? 'a book'} (${dueLabel(l, summary.day)})`)
+                .join(', ')}.
+            </p>
+          )}
           {day?.eventId === 'rail-replacement' && (
             <p className="ledger-event">
               The bus came and went, and the line is the line again tomorrow.
@@ -490,6 +516,17 @@ export function FinaleScreen({ state, restart }: { state: GameState; restart: ()
             ))}
           </div>
         </div>
+
+        {save.loansMade > 0 && (
+          <p className="finale-lead">
+            The lending shelf lent {save.loansMade} book{save.loansMade === 1 ? '' : 's'} and
+            got {save.loanNotes.length} note{save.loanNotes.length === 1 ? '' : 's'} and
+            bookmark{save.loanNotes.length === 1 ? '' : 's'} back inside them.
+            {loansOut(save).length > 0
+              ? ' The rest will find their way home; the village knows where the shelf is.'
+              : ' Every book home.'}
+          </p>
+        )}
 
         <div className="finale-section">
           <div className="finale-h">Who you know</div>

@@ -1,6 +1,6 @@
 # The Slow Line — roadmap
 
-Feature tickets for the game, in order. 4 of 6 done.
+Feature tickets for the game, in order. 5 of 6 done.
 Tickets are listed as the app's roadmap holds them, with the same ids and
 statuses.
 
@@ -10,7 +10,7 @@ statuses.
 | 2 | 9d846e3e | done | striped market stall | Bring the village fete and rail-replacement bus into the diorama |
 | 3 | 51c81d29 | done | sealed letter envelope | Give each regular a story chain with requests |
 | 4 | 29c18079 | done | shop counter with till | Put Priya and Bert behind their counters |
-| 5 | fe4649f6 | pending | open book with bookmark | Add the station's lending shelf and returns |
+| 5 | fe4649f6 | done | open book with bookmark | Add the station's lending shelf and returns |
 | 6 | a7916936 | done | cottages along a lane | Let the town visibly change as stamps come in |
 
 ## 1. Make the year turn: seasons instead of days 1–14 — pending
@@ -86,7 +86,7 @@ chip in the zone HUD, orders pinned in the journal letters tab and
 printed in the morning Notice, shop-open glow strengthened. Econ-sim:
 smart final median 123 → 144, inside targets.
 
-## 5. Add the station's lending shelf and returns — pending
+## 5. Add the station's lending shelf and returns — done
 
 Icon: open book with bookmark.
 
@@ -95,6 +95,20 @@ selling it: a passenger who wants Reading takes it as a loan, it leaves the
 shelf, and a few days later it comes back with a chance of a bookmark or a note
 inside. The lending shelf shows in the station panel with what is out on loan
 and how long until it returns.
+
+Shipped: the lending shelf is a workshop restore (24 coins, +2% reading,
+offered in the classifieds on day 4 so every stationmaster meets it)
+holding three loan copies of its own — The Quiet Hills, Night on the
+Slow Line, Wildflowers of Hollybush. A Reading enquiry can be answered
+by lending the best-fitting copy instead of selling (free, judged
+kindly, glimmers like a recommendation), and a disappointed reader
+sometimes borrows instead of leaving empty-handed, one such loan a
+day. Books come back in two or three mornings, always, sometimes with
+a note, a bookmark, or a coin or two tucked inside; the first return
+earns a postcard. The station panel lists what is in, what is out, with
+whom, and when it is back; the journal gains a Lending notes tab; the
+Notice prints returns; the shelf itself hangs over the waiting-room
+bench with a gap for every book out. Save schema v5 migrates v4 runs.
 
 ## 6. Let the town visibly change as stamps come in — done
 

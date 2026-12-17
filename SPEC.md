@@ -56,9 +56,10 @@ A passenger's coat is always the colour of their trade.
 
 ## The restores (decor)
 
-Ten pieces, each of which visibly changes the diorama: bench, hanging baskets,
+Eleven pieces, each of which visibly changes the diorama: bench, hanging baskets,
 station clock (works or crossed out), the stove lit, repainted nameboard, village
-notice board, bunting, restored signal, Marmalade the cat, the working urn. Each
+notice board, bunting, restored signal, Marmalade the cat, the working urn,
+the lending shelf. Each
 has an effect line and most cost a little upkeep.
 
 ## The cast
@@ -120,6 +121,24 @@ Notice. The order shows as a chip in the zone, pinned above the journal
 letters, and in the Notice. The shop-open glow deepens: bun-display
 warmth on Priya's counter, Bert's lamp lit over the shelves.
 
+## The lending shelf
+
+A workshop restore (24 coins, offered in the classifieds on day 4):
+three books that belong to the station — *The Quiet Hills*, *Night on
+the Slow Line*, *Wildflowers of Hollybush* — lent free and always back
+in two or three mornings. A Reading enquiry can be answered by lending
+the best-fitting copy instead of selling; it glimmers like a
+recommendation and the passenger may still buy something besides. A
+disappointed reader sometimes borrows instead of leaving empty-handed,
+one such loan a day, so the shelf never clears itself. Loans are not
+sales: no coins, no order progress, no penalty anywhere. What comes
+back inside the book is the point — a note in a stranger's hand, a
+bookmark left behind, occasionally a coin or two for the tin — kept in
+the journal's Lending notes tab, with the first return earning a
+postcard. The station panel shows what is in, what is out, with whom,
+and when it is back; the Notice prints returns; the shelf hangs over
+the waiting-room bench with a gap for every book out.
+
 ## The end
 
 After the last train on day 14, the ending card shows your purse, stamps,
@@ -147,5 +166,4 @@ parish council) still roll on their days.
 
 ## Not in this slice (next)
 
-See `ROADMAP.md` for the tickets that come next: a full year of seasons
-and the lending shelf.
+See `ROADMAP.md` for the ticket that comes next: a full year of seasons.

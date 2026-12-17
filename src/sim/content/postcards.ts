@@ -187,6 +187,14 @@ export const POSTCARDS: PostcardMeta[] = [
     tint: '#DCEAF0',
   },
   {
+    id: 'lending-shelf',
+    from: 'Agnes',
+    message:
+      'A lending shelf. Thirty-one years I meant to put one up. The books come back with notes in, did you know that would happen?',
+    place: 'The Waiting Room',
+    tint: '#E9DFF1',
+  },
+  {
     id: 'bert-nerve',
     from: 'Bert',
     message:
