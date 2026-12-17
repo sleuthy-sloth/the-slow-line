@@ -2736,8 +2736,15 @@ p {
 
 .tutorial-prompt button { pointer-events: auto; }
 
-/* The close-up button lives bottom-centre; Agnes steps aside for it. */
+/* The train/close buttons live bottom-centre; Agnes steps aside. */
+.tutorial-call-train,
+.tutorial-next-train,
 .tutorial-close { bottom: clamp(104px, 16vh, 140px); }
+
+/* In the enquiry sheet Agnes rides at the top, and the sheet makes
+   room for her so she never covers the shelf or the offer button. */
+.tutorial-recommend { top: 10px; bottom: auto; }
+body[data-tutorial='recommend'] .rec-sheet { margin-top: 132px; }
 
 @keyframes tutorial-in {
   from { opacity: 0; transform: translate(-50%, 10px); }
@@ -2808,13 +2815,20 @@ p {
   50% { box-shadow: 0 0 0 7px rgba(201, 162, 75, 0.25), 0 0 0 3px rgba(201, 162, 75, 0.85); }
 }
 
-body[data-tutorial='notice'] .classifieds,
+body[data-tutorial='notice'] .np-weather,
+body[data-tutorial='buy'] .classifieds,
 body[data-tutorial='open'] .zone-open:first-of-type,
-body[data-tutorial='shelve'] .bl .scraptab:last-child,
-body[data-tutorial='shelve'] .store-sheet .btn-brass,
+body[data-tutorial='call-train'] .bc .btn-brass,
 body[data-tutorial='coats'] .ribbons,
-body[data-tutorial='browse'] .bubble,
+body[data-tutorial='browse'] .bubble-idle-wrap,
+body[data-tutorial='sale'] .tr,
+body[data-tutorial='enquiry-wait'] .bubble-idle-wrap,
+body[data-tutorial='enquiry'] .bubble-talking,
 body[data-tutorial='recommend'] .rec-shelves,
+body[data-tutorial='after-recommend'] .ribbons,
+body[data-tutorial='served'] .bubble-served,
+body[data-tutorial='browse-more'] .bubble,
+body[data-tutorial='next-train'] .bc .btn-brass,
 body[data-tutorial='close'] .bc .btn-green,
 body[data-tutorial='ledger'] .ledger {
   animation: tutorial-pulse 1.6s ease-in-out infinite;
@@ -2835,12 +2849,13 @@ body[data-tutorial='ledger'] .ledger {
 
 
   body[data-motion='reduce'] .tutorial-prompt { animation: none !important; }
+  body[data-motion='reduce'][data-tutorial] .np-weather,
   body[data-motion='reduce'][data-tutorial] .classifieds,
   body[data-motion='reduce'][data-tutorial] .zone-open:first-of-type,
-  body[data-motion='reduce'][data-tutorial] .bl .scraptab:last-child,
-  body[data-motion='reduce'][data-tutorial] .store-sheet .btn-brass,
+  body[data-motion='reduce'][data-tutorial] .bc .btn-brass,
   body[data-motion='reduce'][data-tutorial] .ribbons,
   body[data-motion='reduce'][data-tutorial] .bubble,
+  body[data-motion='reduce'][data-tutorial] .tr,
   body[data-motion='reduce'][data-tutorial] .rec-shelves,
   body[data-motion='reduce'][data-tutorial] .bc .btn-green,
   body[data-motion='reduce'][data-tutorial] .ledger {
@@ -3548,4 +3563,41 @@ button, .bubble-click, .zone-open, .listing, .rec-item, .scraptab, .keeper-tap {
 }
 @media (max-width: 640px) and (orientation: portrait) {
   .bubble:has(.bubble-thanks) { min-width: 136px; max-width: 52vw; z-index: 6; }
+}
+
+/* ------------------------------------------------ Tutorial rewrite
+   Agnes never covers the thing she is pointing at: morning prompts
+   ride above the sticky open panel, train/close prompts above the
+   day-action button, and the enquiry sheet makes headroom for her. */
+@media (max-width: 820px) and (orientation: portrait) {
+  .tutorial-notice,
+  .tutorial-buy,
+  .tutorial-open {
+    bottom: calc(196px + env(safe-area-inset-bottom, 0px));
+  }
+  .tutorial-call-train,
+  .tutorial-next-train,
+  .tutorial-close {
+    bottom: calc(118px + env(safe-area-inset-bottom, 0px));
+  }
+  .tutorial-recommend {
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+  }
+  body[data-tutorial='recommend'] .rec-sheet {
+    margin-top: 0;
+    padding-top: calc(214px + env(safe-area-inset-top, 0px));
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .tutorial-prompt {
+    width: min(560px, calc(100vw - 24px));
+    padding: 8px 12px;
+  }
+  .tutorial-text { font-size: 12.5px; line-height: 1.35; }
+  .tutorial-call-train,
+  .tutorial-next-train,
+  .tutorial-close { bottom: 62px; }
+  .tutorial-recommend { top: 6px; bottom: auto; }
+  body[data-tutorial='recommend'] .rec-sheet { margin-top: 104px; }
 }

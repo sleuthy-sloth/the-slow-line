@@ -164,6 +164,10 @@ export interface DayState {
    */
   busTrainIndex?: number;
   passengers: Passenger[];
+  /** Enquiries raised today; day 1 uses it to guarantee Agnes can teach one. */
+  enquiriesRaised?: number;
+  /** Recommendations/lends answered today. */
+  recommendationsMade?: number;
   bellRung: number;
   closed: boolean;
   takings: { trade: Trade; amount: number; count: number }[];

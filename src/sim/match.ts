@@ -68,6 +68,27 @@ export function makeEnquiry(rng: Rng, trade: Trade, fromCharacter?: string): Enq
   };
 }
 
+/**
+ * An enquiry whose wants are drawn from a particular shelved item, so
+ * following Agnes's advice on day 1 can always land a perfect match.
+ * Only tags the trade normally asks for are used, keeping the words
+ * in the passenger's own vocabulary.
+ */
+export function makeMatchedEnquiry(
+  rng: Rng,
+  trade: Trade,
+  item: StockItem,
+  fromCharacter?: string
+): Enquiry {
+  const pool = TAG_POOL[trade];
+  const tags = item.tags.filter((tag) => pool.includes(tag)).slice(0, 3);
+  const wants = (tags.length >= 2 ? tags : item.tags.slice(0, 3)).map((tag) => ({
+    tag,
+    says: pick(rng, WANT_PHRASES[tag] ?? [String(tag)]),
+  }));
+  return { wants, trade, fromCharacter, bubble: pick(rng, BUBBLES) };
+}
+
 export interface MatchResult {
   verdict: 'perfect' | 'partial' | 'miss';
   met: Tag[];

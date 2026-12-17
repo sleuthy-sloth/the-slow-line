@@ -13,6 +13,7 @@ import { CHARACTERS } from '../sim/content/characters';
 import { STOCK, STOCK_BY_ID } from '../sim/content/stock';
 import { EVENTS, EVENT_BY_ID, guaranteedEventForDay } from '../sim/content/events';
 import { createDay } from '../sim/day';
+import { listingsForDay } from '../sim/classifieds';
 import { WEATHER } from '../sim/content/weather';
 import { SHOPS } from '../sim/content/shops';
 import { DECOR } from '../sim/content/decor';
@@ -195,25 +196,6 @@ export function TitleScreen({
 }
 
 /* ---------------------------------------------------------------- Morning */
-
-export interface Classified {
-  itemId: string;
-  qty: number;
-  price: number;
-  discounted: boolean;
-}
-
-/** Today's classified listings: boxes of stock at the day's prices. */
-export function listingsForDay(seed: number, day: number): Classified[] {
-  const rng = dayRng(seed, day * 131 + 7);
-  const picks = pickN(rng, STOCK, 5);
-  return picks.map((item, i) => {
-    const qty = i === 0 ? 4 : 3;
-    const discounted = i < 2;
-    const price = Math.max(1, Math.round(item.buy * qty * (discounted ? 0.85 : 1)));
-    return { itemId: item.id, qty, price, discounted };
-  });
-}
 
 export function decorListingForDay(seed: number, day: number, owned: string[]) {
   // The lending shelf is offered in the classifieds on day 4, so every

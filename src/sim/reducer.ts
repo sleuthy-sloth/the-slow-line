@@ -1,5 +1,5 @@
 import type { DayState, Passenger, Save, Trade, ZoneId } from './types';
-import { RULES, sellChance } from './rules';
+import { RULES, sellChance, shelfItems } from './rules';
 import { dayRng } from './rng';
 import {
   attemptBrowse,
@@ -7,7 +7,7 @@ import {
   passengersForTrain,
   spawnPassenger,
 } from './day';
-import { GLIMMER_PERFECT, GLIMMER_PARTIAL, judgeEnquiry, makeEnquiry } from './match';
+import { GLIMMER_PERFECT, GLIMMER_PARTIAL, judgeEnquiry, makeEnquiry, makeMatchedEnquiry } from './match';
 import { pendingBeats } from './beats';
 import { DECOR, DECOR_BY_ID, VISIBLE_RESTORES } from './content/decor';
 import { SHOP_BY_ID } from './content/shops';
@@ -361,7 +361,38 @@ export function reducer(state: GameState, action: Action): GameState {
       if (!p || p.state !== 'browsing') return state;
 
       const rng = dayRng(save.seed + day.day * 31 + p.purchases * 17 + day.trainIndex, day.day);
-      const result = attemptBrowse(save, day, p, rng);
+      // Day 1 is taught, not gambled: the first passenger anyone taps
+      // finds something (so Agnes can point at the coin landing), and
+      // the next untouched passenger asks properly, with wants drawn
+      // from a shelved item so a careful recommendation can land.
+      // This holds until one recommendation has been made, so an
+      // enquiry waved away still leaves the lesson available.
+      const shelf = shelfItems(save, p.trade);
+      const untouched = p.purchases === 0 && p.stack.length === 0;
+      const nobodyTouched = day.passengers.every(
+        (x) => x.purchases === 0 && x.stack.length === 0 && x.state === 'browsing'
+      );
+      const takingsSoFar = day.takings.reduce((a, t) => a + t.amount, 0);
+      const lessonSale =
+        day.day === 1 && nobodyTouched && takingsSoFar === 0 && shelf.length > 0;
+      const lessonEnquiry =
+        day.day === 1 &&
+        !lessonSale &&
+        untouched &&
+        takingsSoFar > 0 &&
+        (day.recommendationsMade ?? 0) === 0 &&
+        shelf.length > 0;
+      const result = lessonSale
+        ? {
+            bought: true,
+            itemId: shelf[0].item.id,
+            itemName: shelf[0].item.name,
+            price: shelf[0].item.sell,
+            raisedEnquiry: false,
+          }
+        : lessonEnquiry
+          ? { bought: false, price: 0, raisedEnquiry: true }
+          : attemptBrowse(save, day, p, rng);
       const passengers = day.passengers.map((x) => x);
       const idx = passengers.findIndex((x) => x.id === p.id);
 
@@ -403,11 +434,20 @@ export function reducer(state: GameState, action: Action): GameState {
       }
 
       if (result.raisedEnquiry) {
-        const enquiry = makeEnquiry(rng, p.trade, p.characterId);
+        const enquiry = lessonEnquiry
+          ? makeMatchedEnquiry(rng, p.trade, shelf[0].item, p.characterId)
+          : makeEnquiry(rng, p.trade, p.characterId);
         passengers[idx] = { ...passengers[idx], state: 'enquiring', enquiry };
         return {
           ...state,
-          save: { ...save, saves: { ...day, passengers } },
+          save: {
+            ...save,
+            saves: {
+              ...day,
+              passengers,
+              enquiriesRaised: (day.enquiriesRaised ?? 0) + 1,
+            },
+          },
           enquiryFor: p.id,
           notice: p.characterId ? 'A regular wants a word.' : 'Someone is calling you over.',
         };
@@ -505,7 +545,13 @@ export function reducer(state: GameState, action: Action): GameState {
         purse: save.purse + (sold ? item.sell : 0),
         reputation: save.reputation + (verdict.verdict === 'perfect' ? 1 : 0),
         shelves,
-        saves: { ...day, passengers, glimmer, takings },
+        saves: {
+          ...day,
+          passengers,
+          glimmer,
+          takings,
+          recommendationsMade: (day.recommendationsMade ?? 0) + 1,
+        },
       };
 
       const settled = withSettled(
@@ -561,7 +607,12 @@ export function reducer(state: GameState, action: Action): GameState {
         save: {
           ...lent.save,
           reputation: save.reputation + (perfect ? 1 : 0),
-          saves: { ...day, passengers, glimmer },
+          saves: {
+            ...day,
+            passengers,
+            glimmer,
+            recommendationsMade: (day.recommendationsMade ?? 0) + 1,
+          },
         },
         enquiryFor: null,
         notice: `${pick(rng, LEND_REPLIES)} (${lent.book.name}, back day ${lent.loan.dueDay}.)`,
