@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { calendarFor, dayChipLabel } from '../sim/calendar';
 import type { Action, GameState } from '../sim/reducer';
 import type { Trade } from '../sim/types';
 import { RULES, shelfCount, sellChance } from '../sim/rules';
 import { ZONE_BY_ID } from '../sim/content/zones';
 import { WEATHER } from '../sim/content/weather';
 import { RIBBON_ORDER, TRADE_META } from '../sim/content/trades';
-import { STAMP_BY_ID, villageFraction } from '../sim/content/stamps';
+import { STAMPS, STAMP_BY_ID, villageFraction } from '../sim/content/stamps';
 import { VISIBLE_RESTORES } from '../sim/content/decor';
 import { Stage } from '../art/Stage';
 import { ArtDefs, PaperOverlay } from '../art/defs';
@@ -267,6 +268,7 @@ export function ZoneScreen({
           <PaintedBackdrop
             zone={zone.id as 'platform' | 'waiting-room' | 'goods-yard'}
             weather={day.weather}
+            season={calendarFor(day.day).season}
             restoreFraction={restoreFraction}
             villageFraction={village}
             bookstallOpen={!!save.shops['bert-bookstall']}
@@ -359,7 +361,7 @@ export function ZoneScreen({
           {save.stamps.slice(-2).map((id) => (
             <div className="chip chip-stamp" key={id}>
               <span>{STAMP_BY_ID[id]?.station ?? 'STAMP'}</span>
-              <b>{save.stamps.length}/{save.stamps.length + 4}</b>
+              <b>{save.stamps.length}/{STAMPS.length}</b>
             </div>
           ))}
           {/* Trains today: filled pips have been and gone. On a
@@ -400,7 +402,7 @@ export function ZoneScreen({
             </span>
           </div>
           <Tag tone="blue">{done ? 'Last Train In' : 'In Shop'}</Tag>
-          <div className="daychip">Day {day.day} of {RULES.finalDay}</div>
+          <div className="daychip">{dayChipLabel(day.day)}</div>
         </div>
 
         {/* Right: the trade ribbon column */}

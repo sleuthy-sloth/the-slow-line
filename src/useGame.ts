@@ -3,6 +3,7 @@ import { initialState, reducer, type Action, type GameState } from './sim/reduce
 import { loadGame, newGame, saveGame, clearGame } from './sim/save';
 import { setMuted, sound } from './audio/sound';
 import { setScene } from './audio/ambience';
+import { calendarFor } from './sim/calendar';
 
 /**
  * The one store for the game. Persists the save on every change and plays
@@ -32,8 +33,9 @@ export function useGame() {
       stoveLit: state.save.decor.includes('lit-stove'),
       catPresent: state.save.decor.includes('marmalade-cat'),
       eventId: state.save.saves?.eventId ?? null,
+      season: calendarFor(state.save.day).season,
     });
-  }, [state.phase, state.save.saves?.zone, state.save.saves?.weather, state.save.saves?.eventId, state.save.decor]);
+  }, [state.phase, state.save.saves?.zone, state.save.saves?.weather, state.save.saves?.eventId, state.save.decor, state.save.day]);
 
   useEffect(() => {
     const before = prev.current;

@@ -2,7 +2,10 @@ export type Trade = 'reading' | 'refreshment' | 'comfort' | 'souvenir';
 
 export const TRADES: Trade[] = ['reading', 'refreshment', 'comfort', 'souvenir'];
 
-export type Weather = 'clear' | 'overcast' | 'drizzle' | 'wind' | 'frost';
+export type Weather = 'clear' | 'overcast' | 'drizzle' | 'wind' | 'frost' | 'snow';
+
+export type { Season } from './calendar';
+import type { Season } from './calendar';
 
 export type ZoneId = 'platform' | 'waiting-room' | 'goods-yard';
 
@@ -60,6 +63,12 @@ export interface DecorItem {
   effect: string;
   /** The restore state this decor represents on the station building. */
   restoreState?: RestoreState;
+  /**
+   * Seasonal pieces (roadmap #1) are only listed — and only buyable —
+   * in their season. They come down when the season ends and are
+   * bought fresh when it comes round again, like the wreath.
+   */
+  season?: Season;
 }
 
 export interface Zone {
@@ -261,7 +270,15 @@ export interface Save {
     stockBought: number;
     net: number;
   } | null;
+  /**
+   * A chapter card is waiting: the district's verdict after the
+   * trial, or the year-end reflection. Not game over — the year
+   * rolls on when the player says so (roadmap #1).
+   */
   ending: boolean;
+  endingKind?: 'verdict' | 'year';
+  /** The verdict has been read; the trial is behind us. */
+  verdictSeen?: boolean;
 }
 
 export interface Beat {

@@ -13,7 +13,7 @@ function clearDialogue(s: GameState): GameState {
 }
 
 /**
- * A full 14-day run driven through the reducer with a simple, sane policy:
+ * The fourteen-day trial driven through the reducer with a simple, sane policy:
  * buy two of everything affordable each morning, open the best-unlocked zone,
  * work every passenger to a decision, then close up.
  */
@@ -94,10 +94,12 @@ function playThrough(seed: number): { final: GameState; days: number[] } {
 }
 
 describe('a whole run', () => {
-  it('reaches the ending without crashing', () => {
+  it('reaches the verdict without crashing', () => {
     const { final } = playThrough(20260101);
     expect(final.phase).toBe('finale');
     expect(final.save.ending).toBe(true);
+    expect(final.save.endingKind).toBe('verdict');
+    expect(final.save.day).toBe(15);
   });
 
   it('keeps the purse a finite number throughout', () => {
@@ -118,8 +120,8 @@ describe('a whole run', () => {
     expect(final.save.zones).toContain('goods-yard');
   });
 
-  it('never takes more than the slice length', () => {
+  it('never takes more than the trial length to reach the verdict', () => {
     const { final } = playThrough(5);
-    expect(final.save.day).toBeLessThanOrEqual(RULES.finalDay + 1);
+    expect(final.save.day).toBeLessThanOrEqual(RULES.trialDays + 1);
   });
 });

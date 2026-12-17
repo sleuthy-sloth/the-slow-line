@@ -23,8 +23,8 @@ export const RULES = {
   /** Chance an arrival is one of the named regulars instead of a stranger. */
   regularChance: 0.18,
   startingPurse: 40,
-  /** Days in the slice. */
-  finalDay: 14,
+  /** The trial: fourteen days to prove the station (then the year). */
+  trialDays: 14,
   startReputation: 0,
 };
 

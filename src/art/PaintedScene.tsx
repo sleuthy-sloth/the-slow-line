@@ -1,8 +1,12 @@
 import type { Weather } from '../sim/types';
+import type { Season } from '../sim/calendar';
 import platformWorn from '../assets/platform-worn';
 import platformRestored from '../assets/platform-restored';
 import platformFete from '../assets/platform-fete';
 import platformVillageRevived from '../assets/platform-village-revived';
+import platformSummer from '../assets/platform-summer';
+import platformAutumn from '../assets/platform-autumn';
+import platformWinter from '../assets/platform-winter';
 import waitingRoom from '../assets/waiting-room';
 import goodsYard from '../assets/goods-yard';
 
@@ -24,6 +28,15 @@ const DRIZZLE = Array.from({ length: 110 }, (_, i) => {
   return { x, y, len, o: 0.12 + ((i * 13) % 10) / 55, d: (i % 9) * 0.14 };
 });
 
+/** Falling snow, slow and sideways a little. */
+const SNOW = Array.from({ length: 90 }, (_, i) => ({
+  x: (i * 173 + 41) % 1600,
+  y: (i * 137 + 29) % 900,
+  r: 1.6 + ((i * 7) % 5) * 0.7,
+  o: 0.35 + ((i * 11) % 10) / 18,
+  d: (i % 12) * 0.7,
+}));
+
 /** Wind-blown leaves, for the ridge weather. */
 const LEAVES = Array.from({ length: 26 }, (_, i) => ({
   x: (i * 173 + 61) % 1600,
@@ -41,6 +54,15 @@ function WeatherLayer({ weather, interior }: { weather: Weather; interior?: bool
       return <rect width="1600" height="900" fill="#7E97A8" opacity="0.13" pointerEvents="none" />;
     if (weather === 'overcast')
       return <rect width="1600" height="900" fill="#8A9AA6" opacity="0.08" pointerEvents="none" />;
+    if (weather === 'snow' || weather === 'frost')
+      // Frost feathering the window corners; the room stays warm.
+      return (
+        <g pointerEvents="none">
+          <rect width="1600" height="900" fill="#B9CFDC" opacity="0.10" />
+          <ellipse cx="340" cy="255" rx="105" ry="80" fill="#EAF3F6" opacity="0.16" filter="url(#steamBlur)" />
+          <ellipse cx="545" cy="565" rx="90" ry="62" fill="#EAF3F6" opacity="0.13" filter="url(#steamBlur)" />
+        </g>
+      );
     return null;
   }
   return (
@@ -83,6 +105,24 @@ function WeatherLayer({ weather, interior }: { weather: Weather; interior?: bool
             />
           ))}
         </g>
+      )}
+      {weather === 'snow' && (
+        <>
+          <rect width="1600" height="900" fill="#D8E4EC" opacity="0.16" />
+          <g fill="#FFFFFF">
+            {SNOW.map((f, i) => (
+              <circle
+                key={i}
+                cx={f.x}
+                cy={f.y}
+                r={f.r}
+                opacity={f.o}
+                className="anim-snowfall"
+                style={{ animationDelay: `${f.d}s` }}
+              />
+            ))}
+          </g>
+        </>
       )}
       {weather === 'frost' && (
         <>
@@ -193,11 +233,11 @@ function LampGlow({ x, y, delay }: { x: number; y: number; delay: number }) {
 }
 
 function OutdoorAmbient({ zone, weather }: { zone: PaintedZone; weather: Weather }) {
-  const grey = weather === 'overcast' || weather === 'drizzle' || weather === 'frost';
+  const grey = weather === 'overcast' || weather === 'drizzle' || weather === 'frost' || weather === 'snow';
   return (
     <g pointerEvents="none">
       <DriftingClouds />
-      {weather !== 'drizzle' && <Birds />}
+      {weather !== 'drizzle' && weather !== 'snow' && <Birds />}
       {zone === 'platform' && <ChimneySmoke x={927} y={372} />}
       {grey && zone === 'platform' && (
         <>
@@ -228,7 +268,7 @@ function IndoorAmbient({ weather, stoveLit }: { weather: Weather; stoveLit: bool
   return (
     <g pointerEvents="none">
       {/* Dust motes turning in the window light. */}
-      {weather !== 'drizzle' &&
+      {weather !== 'drizzle' && weather !== 'snow' &&
         MOTES.map((m, i) => (
           <circle
             key={i}
@@ -378,9 +418,24 @@ function LendingShelfProp({ copiesIn }: { copiesIn: number }) {
   );
 }
 
+const SEASON_PAINTING: Partial<Record<Season, string>> = {
+  summer: platformSummer,
+  autumn: platformAutumn,
+  winter: platformWinter,
+};
+
+/** Seasonal grade for the zones without their own season painting. */
+const SEASON_GRADE: Record<Season, { fill: string; opacity: number } | null> = {
+  spring: null,
+  summer: { fill: '#F2C879', opacity: 0.10 },
+  autumn: { fill: '#D98E4A', opacity: 0.13 },
+  winter: { fill: '#AFC6D4', opacity: 0.15 },
+};
+
 export function PaintedBackdrop({
   zone,
   weather,
+  season = 'spring',
   restoreFraction = 0,
   villageFraction = 0,
   bookstallOpen = false,
@@ -392,6 +447,8 @@ export function PaintedBackdrop({
 }: {
   zone: PaintedZone;
   weather: Weather;
+  /** The turning year (roadmap #1): platform painting + zone grade. */
+  season?: Season;
   /** 0 = worn station, 1 = fully restored painting. Platform only. */
   restoreFraction?: number;
   /**
@@ -442,6 +499,36 @@ export function PaintedBackdrop({
           style={{ transition: 'opacity 2.4s ease' }}
         />
       )}
+      {/* The turning year (roadmap #1): Summer, Autumn and Winter have
+          their own paintings of the same platform. They are painted
+          restored, so they blend in by the restore fraction — a worn
+          station in Winter is still worn, under snow. Spring is the
+          worn → restored → village layers above. */}
+      {zone === 'platform' && SEASON_PAINTING[season] && (
+        <image
+          href={SEASON_PAINTING[season]}
+          x="0"
+          y="0"
+          width="1600"
+          height="900"
+          preserveAspectRatio="none"
+          opacity={Math.max(restoreFraction, villageFraction)}
+          style={{ transition: 'opacity 2.4s ease' }}
+        />
+      )}
+      {/* Seasonal grade indoors and in the yard: summer brightness,
+          autumn amber, winter cool — the echo of the season outside. */}
+      {zone !== 'platform' && SEASON_GRADE[season] && (
+        <rect
+          width="1600"
+          height="900"
+          fill={SEASON_GRADE[season]!.fill}
+          opacity={SEASON_GRADE[season]!.opacity}
+          pointerEvents="none"
+          style={{ transition: 'opacity 2.4s ease' }}
+        />
+      )}
+
       {/* Fête day: the platform repainted with stalls, bunting and the
           brass band's chairs. Fades in as the day opens; tomorrow the
           field is a field again. */}

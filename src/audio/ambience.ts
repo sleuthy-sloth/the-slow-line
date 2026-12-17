@@ -8,6 +8,7 @@
 import { ac, dry, isMuted, noiseBuf, room } from './engine';
 import { noise, sound, tone } from './sound';
 import type { Weather, ZoneId } from '../sim/types';
+import type { Season } from '../sim/calendar';
 
 export interface Scene {
   /** title | morning | zone | evening | finale */
@@ -18,9 +19,11 @@ export interface Scene {
   catPresent: boolean;
   /** Today's event id, for fête brass and chatter. */
   eventId?: string | null;
+  /** The turning year: birdsong and wind follow the season. */
+  season?: Season;
 }
 
-let scene: Scene = { phase: 'title', zone: null, weather: null, stoveLit: false, catPresent: false, eventId: null };
+let scene: Scene = { phase: 'title', zone: null, weather: null, stoveLit: false, catPresent: false, eventId: null, season: 'spring' };
 let timer: number | null = null;
 
 interface Bed {
@@ -84,9 +87,13 @@ function updateBeds(): void {
     ? 0
     : w === 'wind'
       ? 0.028
-      : w === 'drizzle'
-        ? 0.01
-        : 0.006;
+      : w === 'snow'
+        ? 0.004 // snow muffles the world
+        : w === 'drizzle'
+          ? 0.01
+          : scene.season === 'winter'
+            ? 0.01
+            : 0.006;
   ease(windBed, windLevel);
   ease(rainBed, outdoors() && w === 'drizzle' ? 0.02 : indoors() && w === 'drizzle' ? 0.007 : 0);
   ease(roomBed, indoors() ? 0.012 : scene.phase === 'morning' || scene.phase === 'evening' ? 0.006 : 0);
@@ -195,15 +202,20 @@ function tick(): void {
 
   // Music: the heartbeat. Sparser indoors/in the evening. On fête day
   // the band takes over outdoors and the piano mostly keeps out of it.
-  const warm = scene.phase === 'evening' || scene.phase === 'finale';
+  const warm =
+    scene.phase === 'evening' || scene.phase === 'finale' || scene.season === 'winter';
   const fete = scene.eventId === 'village-fete' && scene.phase === 'zone';
   const musicChance = fete && outdoors() ? 0.07 : indoors() ? 0.16 : warm ? 0.2 : 0.3;
   if (r < musicChance) pianoNote(warm);
   // Brass band by the bench, drifting in every so often.
   if (fete && outdoors() && Math.random() < 0.13) brassBand();
 
-  // Birdsong outdoors, not in drizzle or hard wind.
-  if (outdoors() && w !== 'drizzle' && w !== 'wind' && Math.random() < 0.16) birdsong();
+  // Birdsong outdoors, not in drizzle, snow, or hard wind; the
+  // chorus follows the season — Summer full, Winter a robin or two.
+  const birdChance =
+    scene.season === 'summer' ? 0.24 : scene.season === 'autumn' ? 0.08 : scene.season === 'winter' ? 0.03 : 0.16;
+  if (outdoors() && w !== 'drizzle' && w !== 'wind' && w !== 'snow' && Math.random() < birdChance)
+    birdsong();
   // A far train, rarely.
   if (outdoors() && Math.random() < 0.008) sound.distantWhistle();
   // Stove crackle + the odd kettle sigh indoors.

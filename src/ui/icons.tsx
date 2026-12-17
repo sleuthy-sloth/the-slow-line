@@ -75,6 +75,7 @@ const WEATHER_GLYPH: Record<string, string> = {
   drizzle: 'rain',
   wind: 'crosswind',
   frost: 'snow',
+  snow: 'snow',
 };
 
 export function WeatherGlyph({ weather, size = 34 }: { weather: string; size?: number }) {

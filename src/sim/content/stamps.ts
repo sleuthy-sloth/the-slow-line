@@ -14,6 +14,11 @@ export interface StampMeta {
    * overnight so the crossfade step is legible.
    */
   villageLine: string;
+  /**
+   * Seasonal stamps (roadmap #1) mark the turning year. They do not
+   * step the village painting — the lane is already lit by then.
+   */
+  seasonal?: boolean;
 }
 
 /** Station stamps: the achievement track. Drawn as a railway platform plate. */
@@ -76,12 +81,49 @@ export const STAMPS: StampMeta[] = [
     id: 'last-train',
     name: 'The Last Train',
     station: 'HOLLYBUSH STATION',
-    blurb: 'Fourteen days of trains, and the line is yours.',
+    blurb: 'Fourteen days of trains, and the district kept its word. The line is yours.',
     villageChange: 'The whole lane lit, gardens blooming, fences mended, chimneys smoking.',
     villageLine:
       'Every window on the lane is lit tonight. Hollybush is a place trains stop again.',
   },
+  {
+    id: 'midsummer',
+    name: 'Midsummer',
+    station: 'MIDSUMMER FÊTE',
+    blurb: 'The longest day, and the platform full until the light gave up.',
+    villageChange: 'Parasols and deckchairs appearing in cottage gardens.',
+    villageLine: 'Deckchairs have appeared in three cottage gardens. Summer is official.',
+    seasonal: true,
+  },
+  {
+    id: 'harvest',
+    name: 'Harvest Home',
+    station: 'HARVEST FÊTE',
+    blurb: 'Marrow judging on the platform. The winner was disputed, as is traditional.',
+    villageChange: 'Jam and chutney changing hands along the lane.',
+    villageLine: 'Every cottage on the lane is giving away jam. Nobody is refusing.',
+    seasonal: true,
+  },
+  {
+    id: 'winter-fair',
+    name: 'The Winter Fair',
+    station: 'WINTER FAIR',
+    blurb: 'Lanterns, carols by the bench, and the stove doing double duty.',
+    villageChange: 'Wreaths on every door on the lane.',
+    villageLine: 'There is a wreath on every door on the lane, and two on the signal box.',
+    seasonal: true,
+  },
+  {
+    id: 'first-snow',
+    name: 'First Snow',
+    station: 'SNOW ON THE LINE',
+    blurb: 'You kept the station open through the first proper snow.',
+    villageChange: 'A snowman by the lane gate, wearing a stationmaster cap.',
+    villageLine: 'There is a snowman by the lane gate wearing a cap very like yours. Nobody admits anything.',
+    seasonal: true,
+  },
 ];
+
 
 export const STAMP_BY_ID: Record<string, StampMeta> = Object.fromEntries(
   STAMPS.map((s) => [s.id, s])
@@ -92,9 +134,9 @@ export const STAMP_BY_ID: Record<string, StampMeta> = Object.fromEntries(
  * The last train is the finale, not a step: by then the lane is already
  * lit, and its line belongs to the ending card.
  */
-export const VILLAGE_STAMP_IDS: string[] = STAMPS.map((s) => s.id).filter(
-  (id) => id !== 'last-train'
-);
+export const VILLAGE_STAMP_IDS: string[] = STAMPS.filter(
+  (s) => s.id !== 'last-train' && !s.seasonal
+).map((s) => s.id);
 
 /**
  * How far the village painting has come back: one step per village

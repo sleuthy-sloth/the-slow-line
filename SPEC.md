@@ -3,7 +3,8 @@
 A browser game and PWA in the idiom of *Tiny Bookshop*, about a shut-down rural
 railway station. You are the new stationmaster at **Hollybush Station**: you clear the
 platform, get the waiting room open, lease the goods yard, and put two shut shops
-back to work. Fourteen days is the slice.
+back to work. The first fourteen days are the trial; after the verdict, the year
+turns — four 28-day seasons, rolling on until the player chooses to stop.
 
 ## The shape of the game
 
@@ -59,8 +60,8 @@ A passenger's coat is always the colour of their trade.
 Eleven pieces, each of which visibly changes the diorama: bench, hanging baskets,
 station clock (works or crossed out), the stove lit, repainted nameboard, village
 notice board, bunting, restored signal, Marmalade the cat, the working urn,
-the lending shelf. Each
-has an effect line and most cost a little upkeep.
+the lending shelf — plus five seasonal pieces and four grand restores for
+the turning year (below). Each has an effect line and most cost a little upkeep.
 
 ## The cast
 
@@ -77,7 +78,8 @@ has an effect line and most cost a little upkeep.
 ## Stamps and postcards
 
 Seven **station stamps** (platform plates) for the first train, the waiting room,
-the goods yard, the first shop, the fête, the last train; **postcards** for the
+the goods yard, the first shop, the fête, the last train of the trial — and
+four seasonal stamps for the turning year; **postcards** for the
 characters you get to know and the requests you finish for them. The journal
 holds them all.
 
@@ -139,10 +141,50 @@ postcard. The station panel shows what is in, what is out, with whom,
 and when it is back; the Notice prints returns; the shelf hangs over
 the waiting-room bench with a gap for every book out.
 
-## The end
+## The year turning (roadmap #1)
 
-After the last train on day 14, the ending card shows your purse, stamps,
-postcards and everyone you met.
+The fourteen-day trial is the opening chapter of **Spring**. The morning
+after day 14 the district's verdict arrives as a chapter card — purse,
+stamps, postcards, everyone you met — and then the year rolls on:
+Spring to day 28, **Summer**, **Autumn**, **Winter**, Spring again with a
+year counter. It never ends on day 14 any more.
+
+- **Weather pools per season**: drizzle is Spring's, Summer is mostly
+  kind, Autumn is wind off the ridge, Winter brings frost and proper
+  **snow** (falling snow outside, frost on the waiting-room window,
+  comfort favoured, the world muffled). Yesterday's weather only
+  persists if the season allows it.
+- **Paintings per season**: Summer, Autumn and Winter have their own
+  platform paintings, blended in by the restore fraction so a worn
+  station in Winter is still worn, under snow. The other zones take a
+  seasonal grade; birdsong follows the season (Summer full chorus,
+  Winter a robin or two).
+- **Events recur**: the fête closes every season — Spring Fête,
+  Midsummer Fête, Harvest Fête, Winter Fair — announced the day
+  before, plus the trial's own early fête because the village could
+  not wait. The rail-replacement bus comes once a season on a seeded
+  morning. Small events roll by day of season, every year.
+- **Seasonal decor**: seedling trays (Spring), platform parasols
+  (Summer), harvest wreath (Autumn), winter wreath and frost lanterns
+  (Winter) — listed and buyable only in their season, taken down when
+  it ends, bought fresh when it comes round. Four **grand restores**
+  (station garden, platform resurfaced, canopy rebuilt, signal box,
+  250–400 coins) give a full tin somewhere kind to go, and shop rent
+  rises a coin a day each season (capped) at the district's review.
+  Econ-sim over 112 days: smart purse median 151 at the trial's end,
+  432 at the year's, no death spiral.
+- **Seasonal stamps**: Midsummer, Harvest Home, the Winter Fair, and
+  First Snow mark the turning year without diluting the village
+  revival steps.
+- **The journal calendar** shows the whole year — four seasons of 28
+  days, fête and bus days marked, today ringed. Season-change beats
+  from Agnes the first year round; after that the Notice carries the
+  turning. The morning a new year begins raises a reflection card,
+  then Spring again.
+- Request chains, keeper orders, lending, and leases all continue
+  across seasons; a book lent late in the trial comes home after the
+  verdict. Save schema v6 migrates v5 runs: mid-trial saves continue,
+  finished saves keep their verdict card and roll on from it.
 
 ## Art
 
@@ -154,16 +196,19 @@ is HTML over the same 16:9 frame so the words stay legible on a phone.
 
 ## Events in the diorama
 
-Two events are guaranteed in every run and visible in the scene itself. The
-**village fête** lands on day 6 or 7 (seeded, announced in the Notice the day
-before): the platform is repainted with stalls, bunting and the brass band's
-chairs, the other zones get bunting, crowds run 1.45× and lean souvenir and
-refreshment, and passengers wear rosettes. The **rail-replacement bus** lands
-on day 10 or 11: one arrival that day is a red bus instead of a train — fewer
-passengers, leaning comfort and reading, readier to ask for help — with a red
-pip in the train row so the day reads honestly. Smaller events (school trip,
-parish council) still roll on their days.
+Events are guaranteed and visible in the scene itself. The **village
+fête** lands on day 6 or 7 of the trial (seeded, announced in the Notice
+the day before) and closes every season after that: the platform is
+repainted with stalls, bunting and the brass band's chairs, the other
+zones get bunting, crowds run 1.45× and lean souvenir and refreshment,
+and passengers wear rosettes. The **rail-replacement bus** lands on day
+10 or 11 of the trial and once a season thereafter: one arrival that day
+is a red bus instead of a train — fewer passengers, leaning comfort and
+reading, readier to ask for help — with a red pip in the train row so
+the day reads honestly. Smaller events (school trip, parish council)
+roll by day of season, every year.
 
-## Not in this slice (next)
+## Not yet
 
-See `ROADMAP.md` for the ticket that comes next: a full year of seasons.
+The roadmap is complete (6 of 6). What remains is playtesting: a real
+year at Hollybush, and whatever the seasons ask for next.

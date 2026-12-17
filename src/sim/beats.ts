@@ -1,9 +1,10 @@
 import type { Beat, Save } from './types';
 
 /**
- * The slice's story: three villagers, three unlocks, and a finale.
- * Beats are declarative so the store can evaluate them each morning and after
- * each train clears.
+ * The story: the fourteen-day trial, then the year turning. Beats are
+ * declarative so the store can evaluate them each morning and after
+ * each train clears. Season beats fire once, the first year round;
+ * after that the Notice carries the turning of the year.
  */
 export const BEATS: Beat[] = [
   {
@@ -194,7 +195,53 @@ export const BEATS: Beat[] = [
     ],
     stamp: 'last-train',
   },
+  {
+    id: 'summer-comes',
+    characterId: 'agnes',
+    day: 29,
+    lines: [
+      {
+        who: 'Agnes',
+        text: 'Summer, then. The district kept its word and so did you, which puts you one up on the district.',
+      },
+      {
+        who: 'Agnes',
+        text: 'Long light now. People linger. Mind the parasols in the classifieds and do not let Priya work through every warm evening.',
+      },
+    ],
+  },
+  {
+    id: 'autumn-comes',
+    characterId: 'agnes',
+    day: 57,
+    lines: [
+      {
+        who: 'Agnes',
+        text: 'Autumn. Leaves on the line and soup weather coming. The stove earns its keep from here.',
+      },
+      {
+        who: 'Agnes',
+        text: 'Harvest fête at the season\u2019s end. Tom is already growing a marrow with intent.',
+      },
+    ],
+  },
+  {
+    id: 'winter-comes',
+    characterId: 'agnes',
+    day: 85,
+    lines: [
+      {
+        who: 'Agnes',
+        text: 'Winter. Short days, lamplight at four, and this waiting room the warmest room in the parish.',
+      },
+      {
+        who: 'Agnes',
+        text: 'Snow will come. Keep the stove lit, the urn full, and a book by for whoever the weather strands with us.',
+      },
+    ],
+  },
 ];
+
 
 /** Which beats are live today: past their day gate, requirement met, not yet fired. */
 export function pendingBeats(save: Save, day: number): Beat[] {

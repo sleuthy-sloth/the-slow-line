@@ -2052,6 +2052,14 @@ p {
 .anim-stove-glow {
   animation: stoveGlow 3.4s ease-in-out infinite;
 }
+/* Snowfall (roadmap #1): slow fall, a little sideways drift. */
+.anim-snowfall {
+  animation: snowfall 7s linear infinite;
+}
+@keyframes snowfall {
+  from { transform: translate(0, -40px); }
+  to { transform: translate(-46px, 120px); }
+}
 @keyframes stoveGlow {
   0%, 100% { opacity: 0.45; }
   50% { opacity: 0.65; }
@@ -2647,6 +2655,7 @@ p {
   .anim-snow,
   .anim-leaf,
   .anim-drizzle,
+  .anim-snowfall,
   .anim-stove-glow,
   .anim-flock-a,
   .anim-flock-b,
@@ -2924,3 +2933,30 @@ body[data-tutorial='ledger'] .ledger {
   display: flex;
   flex-direction: column;
 }
+
+/* Journal calendar: the turning year (roadmap #1). */
+.journal-calendar { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+.calendar-season { padding: 10px 14px; }
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  gap: 4px;
+  margin-top: 8px;
+}
+.calendar-day {
+  text-align: center;
+  font-size: 12px;
+  padding: 4px 0;
+  border-radius: 6px;
+  background: rgba(120, 100, 70, 0.10);
+  color: var(--ink, #3d3428);
+}
+.calendar-day.past { opacity: 0.45; }
+.calendar-day.today {
+  outline: 2px solid var(--station-green, #2e5d43);
+  font-weight: 700;
+  background: rgba(46, 93, 67, 0.16);
+}
+.calendar-day.fete { background: rgba(196, 83, 60, 0.22); font-weight: 700; }
+.calendar-day.bus { background: rgba(91, 127, 166, 0.25); font-weight: 700; }
+.finale-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }

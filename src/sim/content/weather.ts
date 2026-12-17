@@ -1,4 +1,5 @@
 import type { Trade, Weather } from '../types';
+import type { Season } from '../calendar';
 
 export interface WeatherMeta {
   id: Weather;
@@ -55,6 +56,16 @@ export const WEATHER: Record<Weather, WeatherMeta> = {
     sky: { top: '#AFC4CE', bottom: '#DCE5E4' },
     flecks: 'leaves',
   },
+  snow: {
+    id: 'snow',
+    label: 'Snow',
+    note: 'Proper snow, settling on the canopy. The whole parish wants somewhere warm to sit.',
+    modifier: 0.86,
+    favours: 'comfort',
+    favourBoost: 0.14,
+    sky: { top: '#C3D2DE', bottom: '#EDF2F2' },
+    flecks: 'snow',
+  },
   frost: {
     id: 'frost',
     label: 'Hard frost',
@@ -67,4 +78,41 @@ export const WEATHER: Record<Weather, WeatherMeta> = {
   },
 };
 
-export const WEATHER_ORDER: Weather[] = ['clear', 'overcast', 'drizzle', 'wind', 'frost'];
+export const WEATHER_ORDER: Weather[] = ['clear', 'overcast', 'drizzle', 'wind', 'frost', 'snow'];
+
+/**
+ * Each season's weather pool, weighted (roadmap #1). Snow belongs to
+ * Winter; drizzle is Spring's; Summer is mostly kind. A weather
+ * outside the pool never rolls — and yesterday's weather only
+ * persists if the new season allows it.
+ */
+export const SEASON_WEATHER: Record<Season, [Weather, number][]> = {
+  spring: [
+    ['clear', 3],
+    ['overcast', 3],
+    ['drizzle', 3],
+    ['wind', 2],
+    ['frost', 1],
+  ],
+  summer: [
+    ['clear', 6],
+    ['overcast', 2],
+    ['drizzle', 1],
+    ['wind', 1],
+  ],
+  autumn: [
+    ['clear', 2],
+    ['overcast', 3],
+    ['drizzle', 2],
+    ['wind', 4],
+    ['frost', 1],
+  ],
+  winter: [
+    ['clear', 1],
+    ['overcast', 3],
+    ['drizzle', 1],
+    ['wind', 2],
+    ['frost', 3],
+    ['snow', 4],
+  ],
+};

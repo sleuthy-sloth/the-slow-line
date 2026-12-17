@@ -6,7 +6,7 @@ import { dailyUpkeep, dailyRent } from './ledger';
 import { DECOR_BY_ID } from './content/decor';
 import { SHOP_BY_ID } from './content/shops';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 const KEY = 'the-slow-line/save/v1';
 
 export function newGame(seed = Date.now()): Save {
@@ -38,6 +38,7 @@ export function newGame(seed = Date.now()): Save {
     tutorialDone: false,
     lastLedger: null,
     ending: false,
+    verdictSeen: false,
   };
   // A small starter shelf so the first day is not a puzzle box with no pieces.
   save.store['beacon-magazine'] = 4;
@@ -70,7 +71,11 @@ export function loadGame(): Save | null {
  * stamps say, with no backlog of morning news. v3 predates keeper
  * orders (roadmap #4): leased keepers simply start asking tomorrow
  * morning — or today, if the station is opened again. v4 predates
- * the lending shelf (roadmap #5): no books out, no notes yet.
+ * the lending shelf (roadmap #5): no books out, no notes yet. v5
+ * predates the rolling year (roadmap #1): a mid-trial run simply
+ * continues into Spring; a finished run (ending set, day past the
+ * trial) keeps its verdict card, from which the year rolls on into
+ * the rest of Spring and beyond.
  */
 export function migrateSave(parsed: Save): Save | null {
   if (parsed.version > SAVE_VERSION) return null;
@@ -84,6 +89,7 @@ export function migrateSave(parsed: Save): Save | null {
     loans: parsed.loans ?? [],
     loanNotes: parsed.loanNotes ?? [],
     loansMade: parsed.loansMade ?? 0,
+    verdictSeen: parsed.verdictSeen ?? false,
   };
   return save;
 }

@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'react';
 import type { Action, GameState } from '../sim/reducer';
 import type { Trade, ZoneId } from '../sim/types';
-import { RULES, shelfCount, sellChance, shelfItems } from '../sim/rules';
+import { shelfCount, sellChance, shelfItems } from '../sim/rules';
+import {
+  calendarFor,
+  dayLabel,
+  SEASONS,
+  SEASON_DAYS,
+  SEASON_META,
+  TRIAL_DAYS,
+} from '../sim/calendar';
+import { guaranteedEventForDay } from '../sim/content/events';
 import { STOCK_BY_ID } from '../sim/content/stock';
 import { DECOR, DECOR_BY_ID } from '../sim/content/decor';
 import { SHOPS } from '../sim/content/shops';
@@ -410,8 +419,11 @@ export function WorkshopOverlay({ state, send }: { state: GameState; send: (a: A
           {available.length === 0 && (
             <p className="store-none">Everything in the parish has been brought back.</p>
           )}
-          {available.map((d) => (
-            <Paper key={d.id} className="workshop-card">
+          {available.map((d) => {
+            const outOfSeason =
+              d.season && d.season !== calendarFor(save.day).season;
+            return (
+            <Paper key={d.id} className={`workshop-card${outOfSeason ? ' locked' : ''}`}>
               <div className="workshop-card-head">{d.name}</div>
               <p className="workshop-blurb">{d.blurb}</p>
               <div className="workshop-effect">{d.effect}</div>
@@ -421,14 +433,17 @@ export function WorkshopOverlay({ state, send }: { state: GameState; send: (a: A
                 </span>
                 <button
                   className="btn btn-brass btn-sm"
-                  disabled={save.purse < d.cost}
+                  disabled={save.purse < d.cost || !!outOfSeason}
                   onClick={() => send({ type: 'BUY_DECOR', decorId: d.id })}
                 >
-                  Bring it back
+                  {outOfSeason
+                    ? `Come ${SEASON_META[d.season!].label}`
+                    : 'Bring it back'}
                 </button>
               </div>
             </Paper>
-          ))}
+            );
+          })}
         </div>
         <div className="store-foot">
           <div>
@@ -599,7 +614,7 @@ export function BookOverlay({ state, send }: { state: GameState; send: (a: Actio
   const save = state.save;
   const unread = unreadLetters(save);
   const unreadNotes = unreadLoanNotes(save);
-  const [tab, setTab] = useState<'letters' | 'notes' | 'stamps' | 'postcards' | 'regulars'>(
+  const [tab, setTab] = useState<'letters' | 'notes' | 'stamps' | 'postcards' | 'regulars' | 'calendar'>(
     unread > 0 ? 'letters' : unreadNotes > 0 ? 'notes' : 'stamps'
   );
 
@@ -618,7 +633,7 @@ export function BookOverlay({ state, send }: { state: GameState; send: (a: Actio
       <div className="journal-sheet">
         <div className="store-head">
           <h2>The journal</h2>
-          <Tag tone="blue">{RULES.finalDay} days</Tag>
+          <Tag tone="blue">{dayLabel(save.day)}</Tag>
         </div>
 
         <div className="journal-tabs">
@@ -629,6 +644,7 @@ export function BookOverlay({ state, send }: { state: GameState; send: (a: Actio
               ['stamps', 'Station stamps'],
               ['postcards', 'Postcards'],
               ['regulars', 'Regulars'],
+              ['calendar', 'The year'],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -836,6 +852,57 @@ export function BookOverlay({ state, send }: { state: GameState; send: (a: Actio
                 </Paper>
               );
             })}
+          </div>
+        )}
+
+
+        {tab === 'calendar' && (
+          <div className="journal-calendar">
+            <p className="letter-body">
+              {save.day <= TRIAL_DAYS
+                ? `The trial runs to day ${TRIAL_DAYS}. After the verdict, the year turns: four seasons of ${SEASON_DAYS} days, each closing with its fête.`
+                : `Four seasons of ${SEASON_DAYS} days, each closing with its fête. The bus comes once a season, when the viaduct needs it.`}
+            </p>
+            {SEASONS.map((season, si) => {
+              const cal = calendarFor(save.day);
+              const yearStart = (cal.year - 1) * SEASON_DAYS * 4;
+              return (
+                <Paper key={season} className="journal-card calendar-season">
+                  <div className="workshop-card-head">
+                    {SEASON_META[season].label}
+                    <span className="lease-keeper">
+                      {SEASON_META[season].feteName} · day {SEASON_DAYS}
+                    </span>
+                  </div>
+                  <div className="calendar-grid">
+                    {Array.from({ length: SEASON_DAYS }, (_, i) => {
+                      const abs = yearStart + si * SEASON_DAYS + i + 1;
+                      const ev = guaranteedEventForDay(save.seed, abs);
+                      const today = abs === save.day;
+                      const past = abs < save.day;
+                      return (
+                        <span
+                          key={i}
+                          className={`calendar-day${today ? ' today' : ''}${past ? ' past' : ''}${ev === 'village-fete' ? ' fete' : ''}${ev === 'rail-replacement' ? ' bus' : ''}`}
+                          title={
+                            ev === 'village-fete'
+                              ? SEASON_META[season].feteName
+                              : ev === 'rail-replacement'
+                                ? 'Rail-replacement bus'
+                                : `${SEASON_META[season].label} ${i + 1}`
+                          }
+                        >
+                          {ev === 'village-fete' ? '✿' : ev === 'rail-replacement' ? '▭' : i + 1}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </Paper>
+              );
+            })}
+            <p className="store-none">
+              ✿ fête or fair · ▭ the replacement bus · ringed day is today.
+            </p>
           </div>
         )}
 

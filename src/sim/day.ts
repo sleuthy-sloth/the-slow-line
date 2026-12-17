@@ -2,7 +2,8 @@ import type { DayState, Passenger, Save, Trade, Weather, ZoneId } from './types'
 import { RULES, sellChance } from './rules';
 import { clamp, dayRng, pick, randInt, type Rng } from './rng';
 import { ZONE_BY_ID } from './content/zones';
-import { WEATHER, WEATHER_ORDER } from './content/weather';
+import { WEATHER, SEASON_WEATHER } from './content/weather';
+import { calendarFor } from './calendar';
 import { EVENTS, EVENT_BY_ID, guaranteedEventForDay } from './content/events';
 import { CHARACTERS, PASSENGER_HAIR, PASSENGER_SKIN } from './content/characters';
 import { TRADE_META } from './content/trades';
@@ -13,11 +14,21 @@ export function emptyGlimmer(): Record<Trade, number> {
   return { reading: 0, refreshment: 0, comfort: 0, souvenir: 0 };
 }
 
-/** Roll tomorrow's weather with a bias towards staying put. */
-export function rollWeather(rng: Rng, previous: Weather): Weather {
-  if (rng() < 0.45) return previous;
-  const pool = WEATHER_ORDER.filter((w) => w !== previous);
-  return pick(rng, pool);
+/**
+ * Roll a day's weather from its season's pool (roadmap #1), with a
+ * bias towards staying put — yesterday's weather persists only if
+ * the season allows it, so snow never lingers into Summer.
+ */
+export function rollWeather(rng: Rng, previous: Weather, day = 1): Weather {
+  const pool = SEASON_WEATHER[calendarFor(day).season];
+  if (rng() < 0.45 && pool.some(([w]) => w === previous)) return previous;
+  const total = pool.reduce((a, [, n]) => a + n, 0);
+  let roll = rng() * total;
+  for (const [w, n] of pool) {
+    roll -= n;
+    if (roll <= 0) return w;
+  }
+  return pool[0][0];
 }
 
 /**
@@ -34,7 +45,7 @@ export function eventForDay(
   const guaranteed = guaranteedEventForDay(seed, day);
   if (guaranteed) return guaranteed;
   const eligible = EVENTS.filter(
-    (e) => !e.guaranteed && e.days.includes(day) && !(e.except ?? []).includes(weather)
+    (e) => !e.guaranteed && e.days.includes(calendarFor(day).dayOfSeason) && !(e.except ?? []).includes(weather)
   );
   if (eligible.length === 0) return undefined;
   if (rng() < 0.35) return undefined;
@@ -44,7 +55,7 @@ export function eventForDay(
 export function createDay(save: Save, day: number, zone: ZoneId): DayState {
   const rng = dayRng(save.seed, day);
   const previous: Weather = save.saves?.weather ?? 'overcast';
-  let weather = rollWeather(rng, previous);
+  let weather = rollWeather(rng, previous, day);
   const eventId = eventForDay(save.seed, rng, day, weather);
   // The parish would not hold a fête in a hard frost or steady drizzle;
   // the day softens for it. (Deterministic, so the Notice preview agrees.)
@@ -52,7 +63,7 @@ export function createDay(save: Save, day: number, zone: ZoneId): DayState {
     if (weather === 'frost') weather = 'clear';
     else if (weather === 'drizzle') weather = 'overcast';
   }
-  const tomorrowWeather = rollWeather(rng, weather);
+  const tomorrowWeather = rollWeather(rng, weather, day + 1);
   const z = ZONE_BY_ID[zone] ?? ZONE_BY_ID.platform;
 
   return {

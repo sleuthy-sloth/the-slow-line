@@ -1,11 +1,16 @@
 import type { Trade, Weather } from '../types';
 import { makeRng } from '../rng';
+import { calendarFor, SEASON_DAYS, TRIAL_DAYS } from '../calendar';
 
 export interface GameEvent {
   id: string;
   name: string;
   blurb: string;
-  /** Days it can run on. For guaranteed events, the window it lands in. */
+  /**
+   * Days of the season it can run on. For the small events these are
+   * the mornings they might roll; the guaranteed events schedule
+   * themselves (see below) and ignore this.
+   */
   days: number[];
   /** Multiplies passenger numbers per train. */
   crowd: number;
@@ -14,9 +19,9 @@ export interface GameEvent {
   /** Weather it will not run in. */
   except?: Weather[];
   /**
-   * Guaranteed events happen exactly once in every run, on a seeded day
-   * inside their window — the village fête and the rail-replacement bus
-   * are story beats, not dice rolls, so every player meets both.
+   * Guaranteed events are story beats, not dice rolls: the fête
+   * closes every season, the bus comes once a season, and every
+   * player meets both in the trial.
    */
   guaranteed?: boolean;
 }
@@ -32,7 +37,7 @@ export const EVENTS: GameEvent[] = [
     name: 'The Village Fête',
     blurb:
       'Stalls on the platform, bunting over the rails and a brass band by the bench. Everyone comes to the station first — bring out the souvenirs and something sweet.',
-    days: [6, 7],
+    days: [SEASON_DAYS],
     crowd: 1.45,
     tradeBonus: { souvenir: 0.1, refreshment: 0.08 },
     guaranteed: true,
@@ -42,7 +47,7 @@ export const EVENTS: GameEvent[] = [
     name: 'Rail Replacement Bus',
     blurb:
       'Engineering work past the viaduct. One train today is a red bus instead — its passengers will want somewhere warm to sit and something to read while they wait.',
-    days: [10, 11],
+    days: [],
     // The day as a whole is ordinary; the bus itself brings fewer people
     // (see passengersForTrain) and they lean comfort/reading.
     crowd: 1,
@@ -54,20 +59,20 @@ export const EVENTS: GameEvent[] = [
     name: 'The School Trip',
     blurb:
       'Thirty children, two teachers and one very tired whistle. They have been saving their pennies for a week.',
-    days: [3, 9, 12],
+    days: [3, 9, 12, 17, 23],
     crowd: 1.55,
     tradeBonus: { refreshment: 0.1, souvenir: 0.08 },
-    except: ['drizzle', 'frost'],
+    except: ['drizzle', 'frost', 'snow'],
   },
   {
     id: 'parish-meeting',
     name: 'Parish Council Sits',
     blurb:
       'Seven councillors, one agenda, and a disagreement about the hedge that has lasted since 1949.',
-    days: [5, 8, 13],
+    days: [5, 8, 13, 19, 25],
     crowd: 1.2,
     tradeBonus: { reading: 0.1, comfort: 0.06 },
-    except: ['frost'],
+    except: ['frost', 'snow'],
   },
 ];
 
@@ -76,21 +81,49 @@ export const EVENT_BY_ID: Record<string, GameEvent> = Object.fromEntries(
 );
 
 /**
- * The seeded day a guaranteed event lands on. Pure function of the save
- * seed, so the morning Notice can announce it the day before and every
- * player is guaranteed exactly one fête and one bus day in the slice.
+ * The seeded day a guaranteed event lands on inside the trial, so
+ * every player meets the fête (day 6–7) and the bus (day 10–11)
+ * while the district is still deciding. Pure function of the save
+ * seed, so the morning Notice can announce it the day before.
  */
 export function guaranteedEventDay(seed: number, eventId: string): number | undefined {
-  const event = EVENT_BY_ID[eventId];
-  if (!event?.guaranteed) return undefined;
-  const rng = makeRng(seed ^ (eventId === 'village-fete' ? 0xfe7e : 0xb05));
-  return event.days[Math.floor(rng() * event.days.length) % event.days.length];
+  if (eventId === 'village-fete') {
+    const rng = makeRng(seed ^ 0xfe7e);
+    return 6 + Math.floor(rng() * 2);
+  }
+  if (eventId === 'rail-replacement') {
+    const rng = makeRng(seed ^ 0xb05);
+    return 10 + Math.floor(rng() * 2);
+  }
+  return undefined;
 }
 
-/** The guaranteed event scheduled for a given day, if any. */
+/**
+ * The bus comes once a season, on a seeded morning in the middle
+ * stretch — engineering work past the viaduct, regular as clockwork,
+ * just never the same week twice. In the trial spring it keeps its
+ * original day 10–11 appointment.
+ */
+export function busDayForSeason(seed: number, seasonIndex: number): number {
+  if (seasonIndex === 0) return guaranteedEventDay(seed, 'rail-replacement')!;
+  const rng = makeRng(seed ^ (0xb05 + seasonIndex * 0x9e37));
+  const dayOfSeason = 8 + Math.floor(rng() * 13); // 8–20
+  return seasonIndex * SEASON_DAYS + dayOfSeason;
+}
+
+/**
+ * The guaranteed event scheduled for a given absolute day, if any.
+ * The fête closes every season (day 28 — spring, midsummer, harvest,
+ * winter fair) and also lands once inside the trial, because the
+ * village could not wait. The bus comes once a season.
+ */
 export function guaranteedEventForDay(seed: number, day: number): string | undefined {
-  for (const event of EVENTS) {
-    if (event.guaranteed && guaranteedEventDay(seed, event.id) === day) return event.id;
+  const cal = calendarFor(day);
+  if (cal.isSeasonFinale) return 'village-fete';
+  if (day <= TRIAL_DAYS && guaranteedEventDay(seed, 'village-fete') === day) {
+    return 'village-fete';
   }
+  const seasonIndex = Math.floor((day - 1) / SEASON_DAYS);
+  if (busDayForSeason(seed, seasonIndex) === day) return 'rail-replacement';
   return undefined;
 }

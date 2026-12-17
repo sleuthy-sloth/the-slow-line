@@ -1,19 +1,19 @@
 # The Slow Line — roadmap
 
-Feature tickets for the game, in order. 5 of 6 done.
+Feature tickets for the game, in order. 6 of 6 done.
 Tickets are listed as the app's roadmap holds them, with the same ids and
 statuses.
 
 | # | id | status | icon | title |
 |---|---|---|---|---|
-| 1 | a7de245a | pending | four seasons tree | Make the year turn: seasons instead of days 1–14 |
+| 1 | a7de245a | done | four seasons tree | Make the year turn: seasons instead of days 1–14 |
 | 2 | 9d846e3e | done | striped market stall | Bring the village fete and rail-replacement bus into the diorama |
 | 3 | 51c81d29 | done | sealed letter envelope | Give each regular a story chain with requests |
 | 4 | 29c18079 | done | shop counter with till | Put Priya and Bert behind their counters |
 | 5 | fe4649f6 | done | open book with bookmark | Add the station's lending shelf and returns |
 | 6 | a7916936 | done | cottages along a lane | Let the town visibly change as stamps come in |
 
-## 1. Make the year turn: seasons instead of days 1–14 — pending
+## 1. Make the year turn: seasons instead of days 1–14 — done
 
 Icon: four seasons tree.
 
@@ -24,6 +24,23 @@ become possible in the right season. The calendar in the journal should show the
 whole year and mark the final day of each season as a fete or holiday. The game
 must never end on day 14 any more; it keeps going until the player chooses to
 stop.
+
+Shipped: the fourteen-day trial is Spring's opening chapter; the morning
+after day 14 is the district's verdict card, then the year rolls on —
+28-day seasons, year counter, reflection card each new year. Seasonal
+weather pools with proper snow, Summer/Autumn/Winter platform paintings
+blended by the restore fraction, seasonal grades and birdsong indoors
+and in the yard. The fête closes every season (Spring, Midsummer,
+Harvest, Winter Fair) and the bus comes once a season, both announced
+a day ahead; small events roll by day of season. Five seasonal decor
+pieces listed only in their season and taken down when it ends, four
+grand restores (250–400) as year-scale goals, rent rising a coin a
+season at the district's review — econ-sim over 112 days keeps the
+purse meaningful with no spiral. Four seasonal stamps, Agnes season
+beats the first year round, journal calendar showing the whole year
+with fête/bus days marked and today ringed. Save schema v6 migrates
+v5 runs: mid-trial saves continue, finished saves roll on from their
+verdict card.
 
 ## 2. Bring the village fete and rail-replacement bus into the diorama — done
 

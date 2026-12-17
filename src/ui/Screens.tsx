@@ -3,7 +3,7 @@ import { unreadLetters } from '../sim/requests';
 import { KEEPERS } from '../sim/content/keepers';
 import { missedYesterday, orderFor, orderLabel } from '../sim/orders';
 import { dueLabel, hasLendingShelf, loansOut } from '../sim/lending';
-import { RULES } from '../sim/rules';
+import { calendarFor, dayLabel, SEASON_META } from '../sim/calendar';
 import { ZONES } from '../sim/content/zones';
 import { STAMPS, STAMP_BY_ID, pendingVillageNews } from '../sim/content/stamps';
 import { POSTCARDS } from '../sim/content/postcards';
@@ -57,7 +57,7 @@ export function TitleScreen({ send, hasSave }: { send: (a: Action) => void; hasS
             {hasSave ? 'Start again' : 'Take the keys'}
           </button>
         </div>
-        <div className="title-note">Fourteen days, in the slice. Plays offline.</div>
+        <div className="title-note">Fourteen days to prove it. Then the year turns. Plays offline.</div>
         {!hasSave && (
           <button
             className="title-skip"
@@ -104,7 +104,16 @@ export function decorListingForDay(seed: number, day: number, owned: string[]) {
     return DECOR.find((d) => d.id === 'lending-shelf') ?? null;
   }
   const rng = dayRng(seed, day * 97 + 3);
-  const pool = DECOR.filter((d) => !owned.includes(d.id));
+  const cal = calendarFor(day);
+  // Seasonal pieces are listed only in their season (roadmap #1),
+  // and the season's own piece is pushed early so nobody misses it.
+  const seasonal = DECOR.filter(
+    (d) => d.season === cal.season && !owned.includes(d.id)
+  );
+  if (seasonal.length > 0 && cal.dayOfSeason <= 7) return seasonal[0];
+  const pool = DECOR.filter(
+    (d) => !owned.includes(d.id) && (!d.season || d.season === cal.season)
+  );
   if (pool.length === 0) return null;
   if (day % 3 === 0) return null;
   return pickN(rng, pool, 1)[0];
@@ -140,7 +149,7 @@ export function MorningScreen({ state, send }: { state: GameState; send: (a: Act
           </div>
           <h2 className="masthead-title">The Hollybush Notice</h2>
           <div className="masthead-side right">
-            <span>Day {day} of {RULES.finalDay}</span>
+            <span>{dayLabel(day)}</span>
             <span>{save.purse} in the tin</span>
           </div>
         </div>
@@ -159,9 +168,19 @@ export function MorningScreen({ state, send }: { state: GameState; send: (a: Act
 
           <article className="np-col np-news">
             <Tag tone="gold">The Week In Hollybush</Tag>
+            {calendarFor(day).isSeasonStart && (
+              <p className="np-village-news">
+                <b>{SEASON_META[calendarFor(day).season].label}:</b>{' '}
+                {SEASON_META[calendarFor(day).season].arrivalLine}
+              </p>
+            )}
             {event ? (
               <>
-                <h4>{event.name}</h4>
+                <h4>
+                  {event.id === 'village-fete' && calendarFor(day).isSeasonFinale
+                    ? SEASON_META[calendarFor(day).season].feteName
+                    : event.name}
+                </h4>
                 <p>{event.blurb}</p>
               </>
             ) : (
@@ -174,7 +193,7 @@ export function MorningScreen({ state, send }: { state: GameState; send: (a: Act
               <p className="np-small">
                 <b>Tomorrow:</b>{' '}
                 {tomorrowEvent.id === 'village-fete'
-                  ? 'the village fête comes to the station — stalls, bunting and the brass band. Stock souvenirs and something sweet.'
+                  ? `${SEASON_META[calendarFor(day + 1).season].feteName.toLowerCase()} comes to the station — stalls, bunting and the brass band. Stock souvenirs and something sweet.`
                   : 'engineering work past the viaduct; one train will be a red bus instead. Its passengers will want comfort and reading.'}
               </p>
             )}
@@ -380,11 +399,11 @@ export function EveningScreen({ state, send }: { state: GameState; send: (a: Act
       <div className="ledger">
         <div className="ledger-head">
           <span className="ledger-kicker">The day is done</span>
-          <h2 className="ledger-day">Day {summary.day}</h2>
+          <h2 className="ledger-day">{dayLabel(summary.day)}</h2>
           {day?.eventId === 'village-fete' && (
             <p className="ledger-event">
-              Fête day. The stalls are packed away, the bunting is down, and the
-              band has gone home humming.
+              {SEASON_META[calendarFor(summary.day).season].feteName}. The stalls are
+              packed away, the bunting is down, and the band has gone home humming.
             </p>
           )}
           {hasLendingShelf(save) && loansOut(save).length > 0 && (
@@ -468,20 +487,36 @@ export function EveningScreen({ state, send }: { state: GameState; send: (a: Act
 
 /* ----------------------------------------------------------------- Finale */
 
-export function FinaleScreen({ state, restart }: { state: GameState; restart: () => void }) {
+export function FinaleScreen({
+  state,
+  send,
+  restart,
+}: {
+  state: GameState;
+  send: (a: Action) => void;
+  restart: () => void;
+}) {
   const save = state.save;
   const earned = STAMPS.filter((s) => save.stamps.includes(s.id));
   const met = CHARACTERS.filter((c) => save.met.includes(c.id));
+  const yearCard = save.endingKind === 'year';
+  const cal = calendarFor(save.day);
 
   return (
     <div className="screen finalescreen">
       <div className="finale-card">
-        <div className="finale-kicker">The 14:10 has gone through</div>
-        <h2 className="finale-title">Hollybush Station is open again</h2>
+        <div className="finale-kicker">
+          {yearCard ? 'The year has turned' : 'The district has written back'}
+        </div>
+        <h2 className="finale-title">
+          {yearCard
+            ? `Year ${cal.year - 1} at Hollybush`
+            : 'Hollybush Station is open again'}
+        </h2>
         <p className="finale-lead">
-          Fourteen days of trains. {save.purse} in the tin, {earned.length} station stamps
-          and {met.length} {met.length === 1 ? 'neighbour' : 'neighbours'} who know your
-          name.
+          {yearCard
+            ? `A full year of trains — spring trial, summer lingering, harvest, and the winter fair. ${save.purse} in the tin, ${earned.length} station stamps and ${met.length} ${met.length === 1 ? 'neighbour' : 'neighbours'} who know your name. Spring is at the door again.`
+            : `Fourteen days of trains, and the verdict is in: the trains stay. ${save.purse} in the tin, ${earned.length} station stamps and ${met.length} ${met.length === 1 ? 'neighbour' : 'neighbours'} who know your name. The rest of Spring is yours, and then Summer.`}
         </p>
 
         <div className="finale-section">
@@ -543,9 +578,17 @@ export function FinaleScreen({ state, restart }: { state: GameState; restart: ()
           </div>
         </div>
 
-        <button className="btn btn-brass btn-big" onClick={restart}>
-          Start the year again
-        </button>
+        <div className="finale-actions">
+          <button
+            className="btn btn-green btn-big"
+            onClick={() => send({ type: 'CONTINUE_YEAR' })}
+          >
+            {yearCard ? 'Into another spring' : 'Carry on — the year turns'}
+          </button>
+          <button className="btn btn-brass btn-big" onClick={restart}>
+            Start again from the trial
+          </button>
+        </div>
       </div>
     </div>
   );

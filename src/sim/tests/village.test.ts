@@ -20,9 +20,10 @@ describe('village revival content (roadmap #6)', () => {
       expect(stamp.villageChange.length).toBeGreaterThan(20);
       expect(stamp.villageLine.length).toBeGreaterThan(30);
     }
-    // One step per stamp earned in play; the last train is the finale.
+    // One step per stamp earned in play; the last train is the
+    // chapter ending and seasonal stamps mark the year, not the lane.
     expect(VILLAGE_STAMP_IDS).toEqual(
-      STAMPS.map((s) => s.id).filter((id) => id !== 'last-train')
+      STAMPS.filter((s) => s.id !== 'last-train' && !s.seasonal).map((s) => s.id)
     );
     expect(VILLAGE_STAMP_IDS.length).toBe(6);
   });

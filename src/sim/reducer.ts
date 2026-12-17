@@ -35,6 +35,7 @@ import {
 } from './lending';
 import { LEND_REPLIES } from './content/lending';
 import { pick } from './rng';
+import { calendarFor, TRIAL_DAYS, YEAR_DAYS } from './calendar';
 
 export type Phase = 'title' | 'morning' | 'zone' | 'evening' | 'finale';
 
@@ -94,6 +95,7 @@ export type Action =
   | { type: 'LEAVE'; passengerId: string }
   | { type: 'CLOSE_UP' }
   | { type: 'NEXT_DAY' }
+  | { type: 'CONTINUE_YEAR' }
   | { type: 'BUY_STOCK'; itemId: string; qty: number }
   | { type: 'SHELVE'; itemId: string; qty: number }
   | { type: 'UNSHELVE'; itemId: string; qty: number }
@@ -230,10 +232,22 @@ export function reducer(state: GameState, action: Action): GameState {
       // The morning Notice has printed the village news; opening the
       // station marks those changes revealed (roadmap #6).
       const revealed = pendingVillageNews(state.save).map((s) => s.id);
+      // Seasonal stamps (roadmap #1): the season's fête, and the
+      // first proper snow the station stays open through.
+      const cal = calendarFor(state.save.day);
+      const seasonalStamps: string[] = [];
+      if (day.eventId === 'village-fete' && cal.isSeasonFinale) {
+        if (cal.season === 'summer') seasonalStamps.push('midsummer');
+        if (cal.season === 'autumn') seasonalStamps.push('harvest');
+        if (cal.season === 'winter') seasonalStamps.push('winter-fair');
+      }
+      if (day.weather === 'snow') seasonalStamps.push('first-snow');
+      const newStamps = seasonalStamps.filter((id) => !state.save.stamps.includes(id));
       return checkBeats({
         ...state,
         save: {
           ...ensureOrders(state.save, state.save.day),
+          stamps: [...state.save.stamps, ...newStamps],
           villageRevealed: [...state.save.villageRevealed, ...revealed],
           saves: { ...day, upkeep: dailyUpkeep(state.save) },
         },
@@ -554,8 +568,8 @@ export function reducer(state: GameState, action: Action): GameState {
       const save = state.save;
       const nextDay = (save.saves?.day ?? save.day) + 1;
 
-      // Fire any story beat due on the new morning (including the last-train
-      // beat, which is what turns day 14 into the ending).
+      // Fire any story beat due on the new morning (including the
+      // last-train beat, which closes the trial chapter).
       let next: GameState = checkBeats({
         ...state,
         save: { ...save, day: nextDay, saves: null },
@@ -574,41 +588,87 @@ export function reducer(state: GameState, action: Action): GameState {
         };
       }
 
-      // Letters from the regulars arrive with the morning.
-      if (nextDay <= RULES.finalDay) {
-        const morning = morningRequests(next.save, nextDay);
-        if (morning.events.length > 0) {
-          next = {
-            ...next,
-            save: morning.save,
-            notice: next.dialogue
-              ? next.notice
-              : [next.notice, requestNotice(morning.events)].filter(Boolean).join(' ') || null,
-          };
-        }
+      // Letters from the regulars arrive with the morning, in every
+      // season — the chains simply take as long as they take.
+      const morning = morningRequests(next.save, nextDay);
+      if (morning.events.length > 0) {
+        next = {
+          ...next,
+          save: morning.save,
+          notice: next.dialogue
+            ? next.notice
+            : [next.notice, requestNotice(morning.events)].filter(Boolean).join(' ') || null,
+        };
       }
 
       // Keeper orders (roadmap #4): a kind word for yesterday's
       // unserved ask, then today's orders on the counter.
-      if (nextDay <= RULES.finalDay) {
-        const missed = missedYesterday(next.save, nextDay);
-        next = { ...next, save: ensureOrders(next.save, nextDay) };
-        if (missed.length > 0 && !next.dialogue && !next.notice) {
-          const m = missed[0];
-          const name = CHARACTER_BY_ID[m.keeper.characterId]?.name.split(' ')[0] ?? 'The keeper';
-          next = { ...next, notice: `${name}: \u201c${m.line}\u201d` };
+      const missed = missedYesterday(next.save, nextDay);
+      next = { ...next, save: ensureOrders(next.save, nextDay) };
+      if (missed.length > 0 && !next.dialogue && !next.notice) {
+        const m = missed[0];
+        const name = CHARACTER_BY_ID[m.keeper.characterId]?.name.split(' ')[0] ?? 'The keeper';
+        next = { ...next, notice: `${name}: \u201c${m.line}\u201d` };
+      }
+
+      // Seasonal pieces come down when their season ends (roadmap
+      // #1): the wreath, the parasols, the seedlings — fresh ones
+      // in the classifieds when their season comes round again.
+      const cal = calendarFor(nextDay);
+      if (cal.isSeasonStart) {
+        const kept = next.save.decor.filter((id) => {
+          const d = DECOR_BY_ID[id];
+          return !d?.season || d.season === cal.season;
+        });
+        if (kept.length !== next.save.decor.length) {
+          next = {
+            ...next,
+            save: { ...next.save, decor: kept },
+            notice: next.dialogue
+              ? next.notice
+              : 'The season has turned; last season\u2019s pieces have come down and been put away.',
+          };
         }
       }
 
-      if (nextDay > RULES.finalDay || next.save.beats.includes('last-train')) {
+      // Chapter cards (roadmap #1): the morning after the trial is
+      // the district's verdict; the morning a new year begins is a
+      // reflection. Neither is game over — CONTINUE_YEAR rolls on.
+      const verdictDue = nextDay === TRIAL_DAYS + 1 && !next.save.verdictSeen;
+      const yearDue = nextDay > YEAR_DAYS && (nextDay - 1) % YEAR_DAYS === 0;
+      if (verdictDue || yearDue) {
         next = {
           ...next,
-          save: { ...next.save, ending: true, day: nextDay, saves: null },
+          save: {
+            ...next.save,
+            ending: true,
+            endingKind: verdictDue ? 'verdict' : 'year',
+            day: nextDay,
+            saves: null,
+          },
           phase: 'finale',
         };
       }
 
       return next;
+    }
+
+    case 'CONTINUE_YEAR': {
+      // The verdict is read, the year turns: back to the morning
+      // Notice, same station, same tin, longer story.
+      return checkBeats({
+        ...state,
+        save: {
+          ...state.save,
+          ending: false,
+          endingKind: undefined,
+          verdictSeen: true,
+          saves: null,
+        },
+        phase: 'morning',
+        summary: null,
+        notice: null,
+      });
     }
 
     case 'BUY_STOCK': {
@@ -671,6 +731,12 @@ export function reducer(state: GameState, action: Action): GameState {
       const decor = DECOR_BY_ID[action.decorId];
       if (!decor) return state;
       if (state.save.decor.includes(action.decorId)) return state;
+      if (decor.season && decor.season !== calendarFor(state.save.day).season) {
+        return {
+          ...state,
+          notice: `${decor.name} is a ${decor.season} piece. The classifieds will remember, come ${decor.season}.`,
+        };
+      }
       if (state.save.purse < decor.cost) return { ...state, notice: 'Not enough in the tin.' };
       const decorOwned = [...state.save.decor, action.decorId];
       // Under Cover: once the visible restores are back (six of the

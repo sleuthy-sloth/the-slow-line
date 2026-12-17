@@ -28,7 +28,7 @@ export default function App() {
       {state.phase === 'morning' && <MorningScreen state={state} send={send} />}
       {state.phase === 'zone' && <ZoneScreen state={state} send={send} />}
       {state.phase === 'evening' && <EveningScreen state={state} send={send} />}
-      {state.phase === 'finale' && <FinaleScreen state={state} restart={restart} />}
+      {state.phase === 'finale' && <FinaleScreen state={state} send={send} restart={restart} />}
 
       {state.overlay === 'store' && <StoreOverlay state={state} send={send} />}
       {state.overlay === 'workshop' && <WorkshopOverlay state={state} send={send} />}

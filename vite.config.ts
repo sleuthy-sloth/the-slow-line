@@ -27,6 +27,7 @@ export default defineConfig({
         // and the art stays cached across code-only updates.
         manualChunks(id) {
           if (id.includes('/src/assets/figure-') || id.includes('/src/assets/train') || id.includes('/src/assets/bus') || id.includes('/src/assets/keeper-')) return 'sprites';
+          if (id.includes('platform-summer') || id.includes('platform-autumn') || id.includes('platform-winter')) return 'seasons';
           if (id.includes('/src/assets/')) return 'paintings';
         },
       },

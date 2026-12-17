@@ -87,9 +87,9 @@ export function lendBook(
     ? CHARACTER_BY_ID[opts.passenger.characterId]
     : undefined;
   const borrower = character ? character.name : pick(rng, BORROWER_NAMES);
-  // Back in two or three days — and never later than the last train,
+  // Back in two or three days, whatever the season,
   // so a book lent late in the slice still comes home inside it.
-  const dueDay = Math.min(RULES.finalDay, opts.day + 2 + Math.floor(rng() * 2));
+  const dueDay = opts.day + 2 + Math.floor(rng() * 2);
   const loan: Loan = {
     id: `loan-${save.loansMade + 1}`,
     bookId: book.id,

@@ -101,10 +101,12 @@ describe('lending a book', () => {
     expect(lendBook(saveWith({}), { day: 5 }, makeRng(1))).toBeNull();
   });
 
-  it('a book lent late in the slice still comes home inside it', () => {
+  it('a book lent late in the trial comes home after the verdict, in the year', () => {
     for (let seed = 0; seed < 20; seed++) {
       const lent = lendBook(withShelf({ day: 13 }), { day: 13 }, makeRng(seed));
-      expect(lent!.loan.dueDay).toBeLessThanOrEqual(14);
+      // No longer capped at day 14: the year rolls on (roadmap #1).
+      expect(lent!.loan.dueDay).toBeGreaterThanOrEqual(15);
+      expect(lent!.loan.dueDay).toBeLessThanOrEqual(16);
     }
   });
 });
