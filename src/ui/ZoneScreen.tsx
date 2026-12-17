@@ -9,7 +9,7 @@ import { STAMP_BY_ID } from '../sim/content/stamps';
 import { Stage } from '../art/Stage';
 import { ArtDefs, PaperOverlay } from '../art/defs';
 import { PaintedBackdrop } from '../art/PaintedScene';
-import { SpriteFigure, TrainSprite } from '../art/Crowd';
+import { SpriteFigure, TrainSprite, BusSprite } from '../art/Crowd';
 import { Bubble, Tag } from './Bubble';
 import { Coin, ScrapTab, TabGlyph, TradeBadge, WeatherGlyph } from './icons';
 
@@ -197,12 +197,22 @@ export function ZoneScreen({
             bookstallOpen={!!save.shops['bert-bookstall']}
             bakeryOpen={!!save.shops['priya-bakery']}
             stoveLit={restore.stove}
+            eventId={day.eventId}
           />
 
           {/* The train itself, briefly: carriages roll in along the track,
               breathe steam, and are gone — the fantasy, kept gentle.
-              Presentational only, keyed to each arrival. */}
+              Presentational only, keyed to each arrival. On a
+              rail-replacement day one arrival is the red bus instead,
+              rolling in along the platform to park by the station. */}
           {steamKey > 0 && zone.id !== 'waiting-room' && (
+            day.busTrainIndex !== undefined && day.trainIndex - 1 === day.busTrainIndex ? (
+              <g key={`bus-${steamKey}`} pointerEvents="none">
+                <g className="anim-bus-arrive">
+                  <BusSprite x={430} groundY={806} width={740} />
+                </g>
+              </g>
+            ) : (
             <g key={`train-${steamKey}`} pointerEvents="none">
               <g className="anim-train-arrive">
                 <TrainSprite x={150} railY={zone.id === 'goods-yard' ? 726 : 732} width={1180} />
@@ -229,6 +239,7 @@ export function ZoneScreen({
                 </g>
               </g>
             </g>
+            )
           )}
 
           {/* Passengers as painted villagers, stepping in from the train side */}
@@ -247,6 +258,7 @@ export function ZoneScreen({
                     trade={p.trade}
                     seed={hash}
                     facing={1}
+                    festive={p.festive}
                   />
                 </g>
               );
@@ -270,12 +282,17 @@ export function ZoneScreen({
               <b>{save.stamps.length}/{save.stamps.length + 4}</b>
             </div>
           ))}
-          {/* Trains today: filled pips have been and gone */}
-          <div className="chip chip-trains" aria-label={`Train ${Math.min(day.trainIndex + 1, day.trains)} of ${day.trains}`}>
-            <span className="chip-trains-label">Trains</span>
+          {/* Trains today: filled pips have been and gone. On a
+              rail-replacement day the bus arrival gets a red pip. */}
+          <div className="chip chip-trains" aria-label={`Arrival ${Math.min(day.trainIndex + 1, day.trains)} of ${day.trains}${day.busTrainIndex !== undefined ? ', one of them the replacement bus' : ''}`}>
+            <span className="chip-trains-label">{day.busTrainIndex !== undefined ? 'Trains + bus' : 'Trains'}</span>
             <span className="train-pips">
               {Array.from({ length: day.trains }, (_, i) => (
-                <span key={i} className={`train-pip${i < day.trainIndex ? ' done' : i === day.trainIndex ? ' now' : ''}`} />
+                <span
+                  key={i}
+                  title={i === day.busTrainIndex ? 'The replacement bus' : undefined}
+                  className={`train-pip${i === day.busTrainIndex ? ' bus' : ''}${i < day.trainIndex ? ' done' : i === day.trainIndex ? ' now' : ''}`}
+                />
               ))}
             </span>
           </div>
@@ -338,7 +355,9 @@ export function ZoneScreen({
               className="btn btn-brass"
               onClick={() => send({ type: 'TRAIN' })}
             >
-              Next train in ({(day.trains - day.trainIndex)} left)
+              {day.trainIndex === day.busTrainIndex
+                ? `The bus is due (${day.trains - day.trainIndex} left)`
+                : `Next train in (${day.trains - day.trainIndex} left)`}
             </button>
           )}
           {done && (
@@ -350,7 +369,9 @@ export function ZoneScreen({
             <div className="hint">
               {active.length > 0
                 ? 'Click a bubble to help, or a passenger to let them browse.'
-                : 'The platform is empty. Another train is on its way.'}
+                : day.trainIndex === day.busTrainIndex
+                  ? 'The platform is empty. The replacement bus is on its way.'
+                  : 'The platform is empty. Another train is on its way.'}
             </div>
           )}
         </div>

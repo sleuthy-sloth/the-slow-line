@@ -1,6 +1,7 @@
 import type { Weather } from '../sim/types';
 import platformWorn from '../assets/platform-worn';
 import platformRestored from '../assets/platform-restored';
+import platformFete from '../assets/platform-fete';
 import waitingRoom from '../assets/waiting-room';
 import goodsYard from '../assets/goods-yard';
 
@@ -276,6 +277,60 @@ function IndoorAmbient({ weather, stoveLit }: { weather: Weather; stoveLit: bool
   );
 }
 
+/**
+ * Fête dressing for the zones without their own fête painting: strings
+ * of bunting across the top of the scene and a warm glow, so the day
+ * reads festive indoors and in the goods yard too. Fades in with the
+ * morning and is gone the next day, like the stalls themselves.
+ */
+function FeteBunting({ interior }: { interior?: boolean }) {
+  const strings = interior
+    ? [
+        { x1: -20, y1: 30, x2: 820, y2: 10, sag: 95 },
+        { x1: 780, y1: 14, x2: 1620, y2: 44, sag: 105 },
+      ]
+    : [
+        { x1: -20, y1: 70, x2: 820, y2: 36, sag: 110 },
+        { x1: 780, y1: 40, x2: 1620, y2: 84, sag: 120 },
+      ];
+  const colours = ['#C4533C', '#E4B34C', '#5B7FA6', '#7FA05B', '#E8DCC0'];
+  return (
+    <g pointerEvents="none" className="anim-event-fade">
+      <rect width="1600" height="900" fill="url(#warmWash)" opacity="0.22" />
+      {strings.map((s, si) => {
+        const flags = Array.from({ length: 17 }, (_, i) => {
+          const t = (i + 0.5) / 17;
+          const x = s.x1 + (s.x2 - s.x1) * t;
+          const y = s.y1 + (s.y2 - s.y1) * t + Math.sin(t * Math.PI) * s.sag;
+          const slope =
+            ((s.y2 - s.y1) + Math.cos(t * Math.PI) * Math.PI * s.sag) / (s.x2 - s.x1);
+          const ang = (Math.atan(slope) * 180) / Math.PI;
+          return { x, y, ang, fill: colours[(i + si * 2) % colours.length] };
+        });
+        return (
+          <g key={si}>
+            <path
+              d={`M ${s.x1} ${s.y1} Q ${(s.x1 + s.x2) / 2} ${Math.max(s.y1, s.y2) + s.sag * 1.7} ${s.x2} ${s.y2}`}
+              fill="none"
+              stroke="rgba(70,58,44,0.55)"
+              strokeWidth="2"
+            />
+            {flags.map((f, i) => (
+              <path
+                key={i}
+                d="M -15 0 L 15 0 L 0 30 Z"
+                fill={f.fill}
+                opacity="0.92"
+                transform={`translate(${f.x} ${f.y}) rotate(${f.ang})`}
+              />
+            ))}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 export function PaintedBackdrop({
   zone,
   weather,
@@ -283,6 +338,7 @@ export function PaintedBackdrop({
   bookstallOpen = false,
   bakeryOpen = false,
   stoveLit = false,
+  eventId,
 }: {
   zone: PaintedZone;
   weather: Weather;
@@ -291,6 +347,8 @@ export function PaintedBackdrop({
   bookstallOpen?: boolean;
   bakeryOpen?: boolean;
   stoveLit?: boolean;
+  /** Today's event: the fête repaints the platform for one day. */
+  eventId?: string;
 }) {
   const base =
     zone === 'platform' ? platformWorn : zone === 'waiting-room' ? waitingRoom : goodsYard;
@@ -309,6 +367,20 @@ export function PaintedBackdrop({
           style={{ transition: 'opacity 2.4s ease' }}
         />
       )}
+      {/* Fête day: the platform repainted with stalls, bunting and the
+          brass band's chairs. Fades in as the day opens; tomorrow the
+          field is a field again. */}
+      {zone === 'platform' && eventId === 'village-fete' && (
+        <image
+          href={platformFete}
+          x="0"
+          y="0"
+          width="1600"
+          height="900"
+          preserveAspectRatio="none"
+          className="anim-event-fade"
+        />
+      )}
 
       {/* Lease and stove warmth: light pooling where life has come back. */}
       {zone === 'goods-yard' && bookstallOpen && (
@@ -322,6 +394,10 @@ export function PaintedBackdrop({
       )}
 
       <WeatherLayer weather={weather} interior={zone === 'waiting-room'} />
+
+      {eventId === 'village-fete' && zone !== 'platform' && (
+        <FeteBunting interior={zone === 'waiting-room'} />
+      )}
 
       {zone === 'waiting-room' ? (
         <IndoorAmbient weather={weather} stoveLit={stoveLit} />

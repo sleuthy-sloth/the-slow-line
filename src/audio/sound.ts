@@ -210,6 +210,25 @@ export const sound = {
   distantWhistle(): void {
     whistle(0, 0.014, true);
   },
+  /**
+   * The replacement bus arriving: a low diesel rumble rolling in, air
+   * brakes sighing, doors hissing open. No whistle, no steam — that is
+   * rather the point of the day.
+   */
+  busArrival(): void {
+    tone({ freq: 56, endFreq: 48, duration: 3.6, type: 'triangle', gain: 0.03, delay: 0.3, attack: 1.1 });
+    noise({ duration: 3.4, gain: 0.026, delay: 0.3, filterType: 'lowpass', freq: 300, attack: 1.2 });
+    // Air brakes.
+    noise({ duration: 0.9, gain: 0.018, delay: 3.2, freq: 2800, endFreq: 1400, q: 0.5, attack: 0.12 });
+    // Doors hiss open.
+    noise({ duration: 0.7, gain: 0.014, delay: 4.0, freq: 4200, endFreq: 2600, q: 0.6, attack: 0.08 });
+  },
+  /** The bus leaving: doors hiss shut, diesel gathers and fades. */
+  busDeparture(): void {
+    noise({ duration: 0.6, gain: 0.013, freq: 4200, endFreq: 2600, q: 0.6, attack: 0.08 });
+    tone({ freq: 50, endFreq: 74, duration: 2.6, type: 'triangle', gain: 0.026, delay: 0.7, attack: 0.5 });
+    noise({ duration: 2.8, gain: 0.02, delay: 0.7, filterType: 'lowpass', freq: 340, attack: 0.6 });
+  },
   /** Kettle just coming to the boil, faint. */
   kettle(): void {
     tone({ freq: 1760, endFreq: 2093, duration: 1.3, gain: 0.008, attack: 0.5, wet: true });

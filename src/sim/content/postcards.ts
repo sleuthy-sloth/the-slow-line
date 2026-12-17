@@ -43,6 +43,22 @@ export const POSTCARDS: PostcardMeta[] = [
     tint: '#F0E2C4',
   },
   {
+    id: 'fete-day',
+    from: 'The Parish',
+    message:
+      'Best fête in years, and half of it happened on your platform. The band sends its regards and one lost tuba mouthpiece.',
+    place: 'Hollybush Station',
+    tint: '#F6E3C8',
+  },
+  {
+    id: 'bus-day',
+    from: 'Agnes',
+    message:
+      'The bus came, the bus went, and nobody was left standing in the cold. That counts as a triumph in this parish.',
+    place: 'Hollybush Station',
+    tint: '#F3D9D2',
+  },
+  {
     id: 'village-thanks',
     from: 'The Parish',
     message:

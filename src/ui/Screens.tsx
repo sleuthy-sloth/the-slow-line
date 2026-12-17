@@ -5,7 +5,8 @@ import { STAMPS } from '../sim/content/stamps';
 import { POSTCARDS } from '../sim/content/postcards';
 import { CHARACTERS } from '../sim/content/characters';
 import { STOCK, STOCK_BY_ID } from '../sim/content/stock';
-import { EVENTS, EVENT_BY_ID } from '../sim/content/events';
+import { EVENTS, EVENT_BY_ID, guaranteedEventForDay } from '../sim/content/events';
+import { createDay } from '../sim/day';
 import { WEATHER } from '../sim/content/weather';
 import { SHOPS } from '../sim/content/shops';
 import { DECOR } from '../sim/content/decor';
@@ -102,10 +103,17 @@ export function decorListingForDay(seed: number, day: number, owned: string[]) {
 export function MorningScreen({ state, send }: { state: GameState; send: (a: Action) => void }) {
   const save = state.save;
   const day = save.day;
-  const prev = save.saves;
-  const weather = WEATHER[prev?.weather ?? 'overcast'];
-  const tomorrow = WEATHER[prev?.tomorrowWeather ?? 'overcast'];
-  const event = prev?.eventId ? EVENT_BY_ID[prev.eventId] : null;
+  // Preview today's day exactly as START will create it (same seed/day
+  // derivation), so the Notice can print the real weather and event
+  // before the player chooses where to open.
+  const preview = createDay({ ...save, saves: null }, day, 'platform');
+  const weather = WEATHER[preview.weather];
+  const tomorrow = WEATHER[preview.tomorrowWeather];
+  const event = preview.eventId ? EVENT_BY_ID[preview.eventId] : null;
+  // Guaranteed events are announced a day ahead, in-world, so the player
+  // can stock for the fête crowd or the bus passengers.
+  const tomorrowEventId = guaranteedEventForDay(save.seed, day + 1);
+  const tomorrowEvent = tomorrowEventId ? EVENT_BY_ID[tomorrowEventId] : null;
   const listings = listingsForDay(save.seed, day);
   const decorOffer = decorListingForDay(save.seed, day, save.decor);
   const pendingShop = SHOPS.find(
@@ -150,6 +158,14 @@ export function MorningScreen({ state, send }: { state: GameState; send: (a: Act
               <p>
                 A quiet day on the parish. Nothing in the diary; the hedge remains
                 unaddressed.
+              </p>
+            )}
+            {tomorrowEvent && (
+              <p className="np-small">
+                <b>Tomorrow:</b>{' '}
+                {tomorrowEvent.id === 'village-fete'
+                  ? 'the village fête comes to the station — stalls, bunting and the brass band. Stock souvenirs and something sweet.'
+                  : 'engineering work past the viaduct; one train will be a red bus instead. Its passengers will want comfort and reading.'}
               </p>
             )}
             <p className="np-small">
@@ -280,7 +296,13 @@ export function MorningScreen({ state, send }: { state: GameState; send: (a: Act
             </div>
             <p className="zone-open-blurb">{z.blurb}</p>
             <div className="zone-open-foot">
-              <span>{z.trains} trains today</span>
+              <span>
+                {z.trains} trains today
+                {preview.eventId === 'rail-replacement' ? ' (one of them a bus)' : ''}
+                {preview.eventId === 'village-fete' && z.id === 'platform'
+                  ? ' — fête stalls on the platform'
+                  : ''}
+              </span>
               <span>
                 {z.crowding[0]}–{z.crowding[1]} people a train
               </span>
@@ -317,6 +339,17 @@ export function EveningScreen({ state, send }: { state: GameState; send: (a: Act
         <div className="ledger-head">
           <span className="ledger-kicker">The day is done</span>
           <h2 className="ledger-day">Day {summary.day}</h2>
+          {day?.eventId === 'village-fete' && (
+            <p className="ledger-event">
+              Fête day. The stalls are packed away, the bunting is down, and the
+              band has gone home humming.
+            </p>
+          )}
+          {day?.eventId === 'rail-replacement' && (
+            <p className="ledger-event">
+              The bus came and went, and the line is the line again tomorrow.
+            </p>
+          )}
         </div>
 
         <div className="ledger-rows">

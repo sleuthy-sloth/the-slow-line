@@ -39,6 +39,12 @@ export const STAMPS: StampMeta[] = [
     blurb: 'Tom signed the shed over on the back of a docket.',
   },
   {
+    id: 'village-fete',
+    name: 'Fête Day',
+    station: 'THE VILLAGE FÊTE',
+    blurb: 'Stalls on the platform and the brass band by the bench. Half the parish came through.',
+  },
+  {
     id: 'last-train',
     name: 'The Last Train',
     station: 'HOLLYBUSH STATION',

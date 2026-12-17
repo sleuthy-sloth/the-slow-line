@@ -137,6 +137,8 @@ export interface Passenger {
   /** Palette overrides for anonymous passengers. */
   colors: { hair: string; coat: string; skin: string };
   hasHat: boolean;
+  /** Fête day finery: a rosette on the coat. Coat colour still = trade. */
+  festive?: boolean;
 }
 
 export interface DayState {
@@ -147,6 +149,11 @@ export interface DayState {
   eventId?: string;
   trains: number;
   trainIndex: number;
+  /**
+   * On a rail-replacement day, which arrival (0-based) is the red bus
+   * instead of a train. Undefined on ordinary days.
+   */
+  busTrainIndex?: number;
   passengers: Passenger[];
   bellRung: number;
   closed: boolean;

@@ -1,13 +1,13 @@
 # The Slow Line — roadmap
 
-Feature tickets for the game, in order. 0 of 6 done.
+Feature tickets for the game, in order. 1 of 6 done.
 Tickets are listed as the app's roadmap holds them, with the same ids and
 statuses.
 
 | # | id | status | icon | title |
 |---|---|---|---|---|
 | 1 | a7de245a | pending | four seasons tree | Make the year turn: seasons instead of days 1–14 |
-| 2 | 9d846e3e | pending | striped market stall | Bring the village fete and rail-replacement bus into the diorama |
+| 2 | 9d846e3e | done | striped market stall | Bring the village fete and rail-replacement bus into the diorama |
 | 3 | 51c81d29 | pending | sealed letter envelope | Give each regular a story chain with requests |
 | 4 | 29c18079 | pending | shop counter with till | Put Priya and Bert behind their counters |
 | 5 | fe4649f6 | pending | open book with bookmark | Add the station's lending shelf and returns |
@@ -25,7 +25,7 @@ whole year and mark the final day of each season as a fete or holiday. The game
 must never end on day 14 any more; it keeps going until the player chooses to
 stop.
 
-## 2. Bring the village fete and rail-replacement bus into the diorama — pending
+## 2. Bring the village fete and rail-replacement bus into the diorama — done
 
 Icon: striped market stall.
 
@@ -34,6 +34,15 @@ stalls, bunting and a brass band stand to the zone scenery, and on a
 rail-replacement bus day park a red bus at the halt. Event props should fade in
 when the day starts and be gone the next morning. Each event should also change
 which passengers come and what they wear.
+
+Shipped: both events are guaranteed once per run on seeded days (fête day 6–7,
+bus day 10–11), announced in the Notice a day ahead. Fête day repaints the
+platform with stalls/bunting/band chairs, dresses the other zones in bunting,
+brings 1.45× crowds leaning souvenir/refreshment in rosettes, with brass-band
+chords and chatter. Bus day replaces one arrival with a painted red bus
+(diesel rumble and door hiss, red pip in the train row); its passengers are
+fewer, lean comfort/reading, and ask for help more readily. Agnes greets both
+days; the fête earns a stamp and both leave postcards.
 
 ## 3. Give each regular a story chain with requests — pending
 

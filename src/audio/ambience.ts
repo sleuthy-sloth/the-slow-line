@@ -16,9 +16,11 @@ export interface Scene {
   weather: Weather | null;
   stoveLit: boolean;
   catPresent: boolean;
+  /** Today's event id, for fête brass and chatter. */
+  eventId?: string | null;
 }
 
-let scene: Scene = { phase: 'title', zone: null, weather: null, stoveLit: false, catPresent: false };
+let scene: Scene = { phase: 'title', zone: null, weather: null, stoveLit: false, catPresent: false, eventId: null };
 let timer: number | null = null;
 
 interface Bed {
@@ -28,6 +30,7 @@ interface Bed {
 let windBed: Bed | null = null;
 let rainBed: Bed | null = null;
 let roomBed: Bed | null = null;
+let chatterBed: Bed | null = null;
 
 export function setScene(next: Scene): void {
   scene = next;
@@ -74,6 +77,7 @@ function updateBeds(): void {
   windBed ??= makeBed('lowpass', 480);
   rainBed ??= makeBed('bandpass', 2100, 0.35);
   roomBed ??= makeBed('lowpass', 260);
+  chatterBed ??= makeBed('bandpass', 850, 0.4);
 
   const w = scene.weather;
   const windLevel = !outdoors()
@@ -86,6 +90,9 @@ function updateBeds(): void {
   ease(windBed, windLevel);
   ease(rainBed, outdoors() && w === 'drizzle' ? 0.02 : indoors() && w === 'drizzle' ? 0.007 : 0);
   ease(roomBed, indoors() ? 0.012 : scene.phase === 'morning' || scene.phase === 'evening' ? 0.006 : 0);
+  // Fête day: the parish, murmuring happily somewhere near the stalls.
+  const fete = scene.eventId === 'village-fete' && scene.phase === 'zone';
+  ease(chatterBed, fete ? (indoors() ? 0.004 : 0.009) : 0);
 }
 
 /** One little birdsong phrase: two or three chirps, pitch wandering. */
@@ -153,6 +160,31 @@ function pianoNote(warm: boolean): void {
   }
 }
 
+/**
+ * The brass band, somewhere by the bench: a warm low chord that swells
+ * and settles, two or three notes of a hymn tune nobody can quite name.
+ * Sawtooth through the room delay at very low gain reads as distant
+ * brass; keep it well under the piano.
+ */
+const BRASS_CHORDS = [
+  [233.08, 293.66, 349.23], // Bb D F
+  [174.61, 233.08, 293.66], // F Bb D
+  [196.0, 246.94, 293.66], // G B D
+  [220.0, 261.63, 329.63], // A C E
+];
+let brassIdx = 0;
+
+function brassBand(): void {
+  const chord = BRASS_CHORDS[brassIdx % BRASS_CHORDS.length];
+  brassIdx += 1;
+  for (const freq of chord) {
+    tone({ freq, duration: 3.4, type: 'sawtooth', gain: 0.006, attack: 0.9, wet: true });
+    tone({ freq: freq / 2, duration: 3.4, type: 'triangle', gain: 0.008, attack: 0.9, wet: true });
+  }
+  // A soft oompah underneath, once.
+  tone({ freq: chord[0] / 2, duration: 0.5, type: 'triangle', gain: 0.012, delay: 1.1, attack: 0.06, wet: true });
+}
+
 function tick(): void {
   timer = window.setTimeout(tick, 900 + Math.random() * 900);
   if (!ac() || isMuted() || document.hidden) return;
@@ -161,10 +193,14 @@ function tick(): void {
   const w = scene.weather;
   const r = Math.random();
 
-  // Music: the heartbeat. Sparser indoors/in the evening.
+  // Music: the heartbeat. Sparser indoors/in the evening. On fête day
+  // the band takes over outdoors and the piano mostly keeps out of it.
   const warm = scene.phase === 'evening' || scene.phase === 'finale';
-  const musicChance = indoors() ? 0.16 : warm ? 0.2 : 0.3;
+  const fete = scene.eventId === 'village-fete' && scene.phase === 'zone';
+  const musicChance = fete && outdoors() ? 0.07 : indoors() ? 0.16 : warm ? 0.2 : 0.3;
   if (r < musicChance) pianoNote(warm);
+  // Brass band by the bench, drifting in every so often.
+  if (fete && outdoors() && Math.random() < 0.13) brassBand();
 
   // Birdsong outdoors, not in drizzle or hard wind.
   if (outdoors() && w !== 'drizzle' && w !== 'wind' && Math.random() < 0.16) birdsong();

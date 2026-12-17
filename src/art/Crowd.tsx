@@ -9,6 +9,7 @@ import comfortB from '../assets/figure-comfort-b';
 import souvenirA from '../assets/figure-souvenir-a';
 import souvenirB from '../assets/figure-souvenir-b';
 import trainSprite from '../assets/train';
+import busSprite from '../assets/bus';
 
 /**
  * Painted passenger sprites, cut from a single painted lineup
@@ -46,6 +47,8 @@ export interface SpriteFigureProps {
   /** Stable per-passenger seed: picks the variant and bob phase. */
   seed: number;
   facing?: 1 | -1;
+  /** Fête day: a rosette pinned to the coat. */
+  festive?: boolean;
 }
 
 /**
@@ -54,9 +57,10 @@ export interface SpriteFigureProps {
  * keep them alive. The bob phase comes from the seed so a crowd never
  * moves in unison.
  */
-export function SpriteFigure({ x, y, height, trade, seed, facing = 1 }: SpriteFigureProps) {
+export function SpriteFigure({ x, y, height, trade, seed, facing = 1, festive = false }: SpriteFigureProps) {
   const sprite = SPRITES[trade][Math.abs(seed) % 2];
   const w = height * sprite.aspect;
+  const rosetteR = Math.min(11, Math.max(5, height * 0.04));
   return (
     <g transform={`translate(${x} ${y})`}>
       <ellipse cx="2" cy="3" rx={w * 0.62} ry={height * 0.035} fill="rgba(46,58,63,0.16)" />
@@ -71,6 +75,16 @@ export function SpriteFigure({ x, y, height, trade, seed, facing = 1 }: SpriteFi
             height={height}
             transform={facing === -1 ? 'scale(-1 1)' : undefined}
           />
+          {festive && (
+            <g transform={`translate(${w * 0.16} ${-height * 0.66})`} pointerEvents="none">
+              {/* Rosette tails, then the pleated disc: parish colours. */}
+              <path d={`M ${-rosetteR * 0.5} ${rosetteR * 0.6} L ${-rosetteR * 0.9} ${rosetteR * 2.1} L 0 ${rosetteR * 1.5} Z`} fill="#5B7FA6" />
+              <path d={`M ${rosetteR * 0.5} ${rosetteR * 0.6} L ${rosetteR * 0.9} ${rosetteR * 2.1} L 0 ${rosetteR * 1.5} Z`} fill="#C4533C" />
+              <circle r={rosetteR} fill="#C4533C" />
+              <circle r={rosetteR * 0.68} fill="#F3E9D2" />
+              <circle r={rosetteR * 0.38} fill="#E4B34C" />
+            </g>
+          )}
         </g>
       </g>
     </g>
@@ -90,6 +104,22 @@ export function TrainSprite({ x, railY, width }: { x: number; railY: number; wid
     <g>
       <ellipse cx={x + width / 2} cy={railY + 6} rx={width * 0.48} ry="13" fill="rgba(46,58,63,0.22)" />
       <image href={trainSprite} x={x} y={railY - h} width={width} height={h} />
+    </g>
+  );
+}
+
+/**
+ * The rail-replacement bus, cut from art-src/bus-src.webp. Same contract
+ * as the train: width in design units, bottom edge is the wheel line.
+ */
+export const BUS_ASPECT = 408 / 1100;
+
+export function BusSprite({ x, groundY, width }: { x: number; groundY: number; width: number }) {
+  const h = width * BUS_ASPECT;
+  return (
+    <g>
+      <ellipse cx={x + width / 2} cy={groundY + 6} rx={width * 0.47} ry="12" fill="rgba(46,58,63,0.24)" />
+      <image href={busSprite} x={x} y={groundY - h} width={width} height={h} />
     </g>
   );
 }

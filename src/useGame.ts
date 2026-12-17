@@ -31,8 +31,9 @@ export function useGame() {
       weather: state.save.saves?.weather ?? null,
       stoveLit: state.save.decor.includes('lit-stove'),
       catPresent: state.save.decor.includes('marmalade-cat'),
+      eventId: state.save.saves?.eventId ?? null,
     });
-  }, [state.phase, state.save.saves?.zone, state.save.saves?.weather, state.save.decor]);
+  }, [state.phase, state.save.saves?.zone, state.save.saves?.weather, state.save.saves?.eventId, state.save.decor]);
 
   useEffect(() => {
     const before = prev.current;
@@ -78,15 +79,22 @@ export function useGame() {
     if (servedNow > servedBefore && !now.enquiryFor) {
       sound.coin();
     }
-    // A new train ran: arrival now, departure chuffs as she leaves.
+    // A new arrival ran: train sounds, or the bus on its one arrival.
     if (
       now.save.saves &&
       before.save.saves &&
       now.save.saves.trainIndex > before.save.saves.trainIndex
     ) {
-      sound.trainArrival();
+      const wasBus =
+        now.save.saves.busTrainIndex !== undefined &&
+        now.save.saves.trainIndex - 1 === now.save.saves.busTrainIndex;
+      if (wasBus) sound.busArrival();
+      else sound.trainArrival();
       if (departTimer.current) window.clearTimeout(departTimer.current);
-      departTimer.current = window.setTimeout(() => sound.trainDeparture(), 4600);
+      departTimer.current = window.setTimeout(
+        () => (wasBus ? sound.busDeparture() : sound.trainDeparture()),
+        4600
+      );
     }
     // Paper: the morning Notice, the evening ledger.
     if (

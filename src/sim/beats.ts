@@ -119,6 +119,41 @@ export const BEATS: Beat[] = [
     postcard: 'village-thanks',
   },
   {
+    id: 'village-fete-day',
+    characterId: 'agnes',
+    day: 6,
+    requires: (s: Save) => s.saves?.eventId === 'village-fete',
+    lines: [
+      {
+        who: 'Agnes',
+        text: 'Fête day. Stalls on your platform, bunting over your rails, and the brass band has claimed the bench end since seven.',
+      },
+      {
+        who: 'Agnes',
+        text: 'Half the parish will pass through here today. Sell them something to take home and something sweet for the walk, and mind you enjoy it. This is what the station is for.',
+      },
+    ],
+    stamp: 'village-fete',
+    postcard: 'fete-day',
+  },
+  {
+    id: 'bus-day',
+    characterId: 'agnes',
+    day: 10,
+    requires: (s: Save) => s.saves?.eventId === 'rail-replacement',
+    lines: [
+      {
+        who: 'Agnes',
+        text: 'Engineering work past the viaduct, so one of today’s trains is a red bus. It stops where it pleases and leaves when it is ready, like a cat.',
+      },
+      {
+        who: 'Agnes',
+        text: 'Its passengers will be cold, late, and in want of a seat and a story. That is your whole trade today. Be kind; nobody chose the bus.',
+      },
+    ],
+    postcard: 'bus-day',
+  },
+  {
     id: 'last-train',
     day: 14,
     lines: [

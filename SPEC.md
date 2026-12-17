@@ -92,8 +92,20 @@ soft shadows and a slight edge wobble come from a single filter set in
 `src/art/defs.tsx`. The UI chrome (coins, ribbon column, scrapbook tabs, bubbles)
 is HTML over the same 16:9 frame so the words stay legible on a phone.
 
+## Events in the diorama
+
+Two events are guaranteed in every run and visible in the scene itself. The
+**village fête** lands on day 6 or 7 (seeded, announced in the Notice the day
+before): the platform is repainted with stalls, bunting and the brass band's
+chairs, the other zones get bunting, crowds run 1.45× and lean souvenir and
+refreshment, and passengers wear rosettes. The **rail-replacement bus** lands
+on day 10 or 11: one arrival that day is a red bus instead of a train — fewer
+passengers, leaning comfort and reading, readier to ask for help — with a red
+pip in the train row so the day reads honestly. Smaller events (school trip,
+parish council) still roll on their days.
+
 ## Not in this slice (next)
 
-See `ROADMAP.md` for the six tickets that come next: a full year of seasons,
-visible events in the diorama, story chains for the regulars, keepers behind the
-shop counters, the lending shelf, and the town changing with your stamps.
+See `ROADMAP.md` for the tickets that come next: a full year of seasons,
+story chains for the regulars, keepers behind the shop counters, the lending
+shelf, and the town changing with your stamps.

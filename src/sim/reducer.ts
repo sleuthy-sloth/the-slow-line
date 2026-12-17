@@ -201,7 +201,9 @@ export function reducer(state: GameState, action: Action): GameState {
         },
         notice: firstTrain
           ? 'The first train stops here. That is the first stamp in the book.'
-          : `Train ${day.trainIndex + 1} of ${day.trains} in.`,
+          : day.busTrainIndex !== undefined && day.trainIndex === day.busTrainIndex
+            ? 'The replacement bus sighs to a stop by the station. Mind the step down.'
+            : `Train ${day.trainIndex + 1} of ${day.trains} in.`,
       };
     }
 

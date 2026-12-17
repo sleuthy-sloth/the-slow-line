@@ -3,7 +3,7 @@ import { RULES, sellChance } from './rules';
 import { clamp, dayRng, pick, randInt, type Rng } from './rng';
 import { ZONE_BY_ID } from './content/zones';
 import { WEATHER, WEATHER_ORDER } from './content/weather';
-import { EVENTS, EVENT_BY_ID } from './content/events';
+import { EVENTS, EVENT_BY_ID, guaranteedEventForDay } from './content/events';
 import { CHARACTERS, PASSENGER_HAIR, PASSENGER_SKIN } from './content/characters';
 import { TRADE_META } from './content/trades';
 import { STOCK_BY_ID } from './content/stock';
@@ -20,9 +20,22 @@ export function rollWeather(rng: Rng, previous: Weather): Weather {
   return pick(rng, pool);
 }
 
-/** The event running today, if any. */
-export function eventForDay(rng: Rng, day: number, weather: Weather): string | undefined {
-  const eligible = EVENTS.filter((e) => e.days.includes(day) && !(e.except ?? []).includes(weather));
+/**
+ * The event running today, if any. The fête and the bus are guaranteed
+ * on their seeded days; the smaller events still roll, and never land
+ * on a guaranteed day.
+ */
+export function eventForDay(
+  seed: number,
+  rng: Rng,
+  day: number,
+  weather: Weather
+): string | undefined {
+  const guaranteed = guaranteedEventForDay(seed, day);
+  if (guaranteed) return guaranteed;
+  const eligible = EVENTS.filter(
+    (e) => !e.guaranteed && e.days.includes(day) && !(e.except ?? []).includes(weather)
+  );
   if (eligible.length === 0) return undefined;
   if (rng() < 0.35) return undefined;
   return pick(rng, eligible).id;
@@ -31,9 +44,15 @@ export function eventForDay(rng: Rng, day: number, weather: Weather): string | u
 export function createDay(save: Save, day: number, zone: ZoneId): DayState {
   const rng = dayRng(save.seed, day);
   const previous: Weather = save.saves?.weather ?? 'overcast';
-  const weather = rollWeather(rng, previous);
+  let weather = rollWeather(rng, previous);
+  const eventId = eventForDay(save.seed, rng, day, weather);
+  // The parish would not hold a fête in a hard frost or steady drizzle;
+  // the day softens for it. (Deterministic, so the Notice preview agrees.)
+  if (eventId === 'village-fete') {
+    if (weather === 'frost') weather = 'clear';
+    else if (weather === 'drizzle') weather = 'overcast';
+  }
   const tomorrowWeather = rollWeather(rng, weather);
-  const eventId = eventForDay(rng, day, weather);
   const z = ZONE_BY_ID[zone] ?? ZONE_BY_ID.platform;
 
   return {
@@ -44,6 +63,10 @@ export function createDay(save: Save, day: number, zone: ZoneId): DayState {
     eventId,
     trains: z.trains,
     trainIndex: 0,
+    // One arrival today is the red bus: the second, so the day starts
+    // and ends with proper trains and the bus is the middle surprise.
+    busTrainIndex:
+      eventId === 'rail-replacement' ? Math.min(1, z.trains - 1) : undefined,
     passengers: [],
     bellRung: 0,
     closed: false,
@@ -78,13 +101,20 @@ export function spawnPassenger(save: Save, day: DayState, rng: Rng): Passenger {
       facing: 1,
       colors: { hair: c.colors.hair, coat: c.colors.coat, skin: c.colors.skin },
       hasHat: c.silhouette === 'hat' || c.silhouette === 'cap',
+      festive: day.eventId === 'village-fete',
     };
   }
 
-  // Weight the crowd by the zone's affinity, so each place feels like itself.
+  // Weight the crowd by the zone's affinity, so each place feels like
+  // itself — and by the day's event, so a fête crowd leans souvenir and
+  // refreshment while bus passengers lean comfort and reading. The coat
+  // colour still announces the trade, exactly as always.
   const z = ZONE_BY_ID[day.zone];
+  const event = day.eventId ? EVENT_BY_ID[day.eventId] : null;
   const trades: Trade[] = ['reading', 'refreshment', 'comfort', 'souvenir'];
-  const weights = trades.map((t) => Math.max(0.15, z?.affinity[t] ?? 1));
+  const weights = trades.map(
+    (t) => Math.max(0.15, z?.affinity[t] ?? 1) * (1 + (event?.tradeBonus[t] ?? 0) * 4)
+  );
   const total = weights.reduce((a, b) => a + b, 0);
   let roll = rng() * total;
   let trade: Trade = 'reading';
@@ -99,7 +129,9 @@ export function spawnPassenger(save: Save, day: DayState, rng: Rng): Passenger {
   return {
     id,
     trade,
-    patience: 17000,
+    // Bus passengers have already waited once today; they are kind about
+    // it, but their patience is a little thinner.
+    patience: day.eventId === 'rail-replacement' ? 13500 : 17000,
     spawnedAt: 0,
     state: 'browsing',
     purchases: 0,
@@ -107,7 +139,8 @@ export function spawnPassenger(save: Save, day: DayState, rng: Rng): Passenger {
     x: 0,
     facing: 1,
     colors: { hair: pick(rng, PASSENGER_HAIR), coat: TRADE_META[trade].colour, skin: pick(rng, PASSENGER_SKIN) },
-    hasHat: rng() < 0.3,
+    hasHat: rng() < (day.eventId === 'village-fete' ? 0.65 : 0.3),
+    festive: day.eventId === 'village-fete' && rng() < 0.75,
   };
 }
 
@@ -116,7 +149,12 @@ export function passengersForTrain(save: Save, day: DayState, rng: Rng): number 
   const z = ZONE_BY_ID[day.zone];
   const base = z ? randInt(rng, z.crowding[0], z.crowding[1]) : 2;
   const event = day.eventId ? EVENT_BY_ID[day.eventId] : null;
-  const crowd = event ? event.crowd : 1;
+  let crowd = event ? event.crowd : 1;
+  // The replacement bus is smaller than a train and some people simply
+  // do not come: that one arrival brings about a quarter fewer.
+  if (day.busTrainIndex !== undefined && day.trainIndex === day.busTrainIndex) {
+    crowd *= 0.75;
+  }
   const footfall = save.decor.includes('restored-signal') ? 1 : 0;
   return clamp(Math.round(base * crowd) + (rng() < 0.5 ? footfall : 0), 1, 6);
 }
@@ -149,7 +187,11 @@ export function attemptBrowse(save: Save, day: DayState, p: Passenger, rng: Rng)
     return { bought: true, itemId: entry.id, itemName: entry.name, price: entry.sell, raisedEnquiry: false };
   }
 
-  const raise = rng() < RULES.enquiryChance;
+  // Bus-day passengers ask for help more readily: they have time to fill
+  // and a timetable nobody trusts. Nobody leaves cross, as ever.
+  const enquiryChance =
+    RULES.enquiryChance + (day.eventId === 'rail-replacement' ? 0.15 : 0);
+  const raise = rng() < enquiryChance;
   return { bought: false, price: 0, raisedEnquiry: raise };
 }
 

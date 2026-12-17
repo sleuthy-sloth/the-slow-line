@@ -956,6 +956,14 @@ p {
   margin: 2px 0 14px;
 }
 
+.ledger-event {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(12px, 1.35vw, 15px);
+  color: var(--ink-soft);
+  margin: -8px 0 14px;
+}
+
 .ledger-rows {
   display: flex;
   flex-direction: column;
@@ -2109,6 +2117,29 @@ p {
   animation: trainArrive 5.6s cubic-bezier(0.3, 0.7, 0.3, 1) both;
 }
 
+/* Event props — fête stalls, bunting — fade in as the day opens and are
+   simply not there tomorrow morning. */
+@keyframes eventFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.anim-event-fade {
+  animation: eventFade 2.4s ease both;
+}
+
+/* The replacement bus rolls in along the platform, sighs to a stop,
+   waits while its passengers find their feet, and rumbles away. */
+@keyframes busArrive {
+  0% { transform: translateX(-1050px); opacity: 0; }
+  6% { opacity: 1; }
+  34% { transform: translateX(0); opacity: 1; }
+  72% { transform: translateX(0); opacity: 1; }
+  100% { transform: translateX(1150px); opacity: 0; }
+}
+.anim-bus-arrive {
+  animation: busArrive 5.6s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+
 /* ------------------------------------------------ Screen transitions */
 
 @keyframes screenIn {
@@ -2476,6 +2507,21 @@ p {
   border-color: var(--brass-deep, #a9853f);
   box-shadow: 0 0 0 3px rgba(201, 164, 91, 0.28);
 }
+/* The replacement bus gets its own pip, in bus red, so the day reads
+   honestly: that arrival is not a train. */
+.train-pip.bus {
+  border-radius: 3px;
+  border-color: rgba(164, 52, 40, 0.75);
+}
+.train-pip.bus.done {
+  background: #a43428;
+  border-color: #a43428;
+}
+.train-pip.bus.now {
+  background: #c4533c;
+  border-color: #8f3524;
+  box-shadow: 0 0 0 3px rgba(196, 83, 60, 0.28);
+}
 
 .ribbon-body {
   background-image: linear-gradient(90deg, rgba(0,0,0,0.20), rgba(255,255,255,0.14) 32%, rgba(255,255,255,0.02) 62%, rgba(0,0,0,0.14));
@@ -2546,6 +2592,8 @@ p {
   .anim-passenger-in,
   .anim-steam-burst,
   .anim-train-arrive,
+  .anim-event-fade,
+  .anim-bus-arrive,
   .bubble,
   .bubble-dots,
   .screen,
