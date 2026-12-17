@@ -62,7 +62,6 @@ export const BEATS: Beat[] = [
     ],
     postcard: 'nell-urn',
     unlockShop: 'priya-bakery',
-    stamp: 'waiting-room-open',
   },
   {
     id: 'tom-crates',
@@ -89,7 +88,6 @@ export const BEATS: Beat[] = [
     ],
     postcard: 'tom-docket',
     unlockZone: 'goods-yard',
-    stamp: 'goods-yard-open',
   },
   {
     id: 'priya-opens',

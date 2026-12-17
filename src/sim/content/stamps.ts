@@ -45,7 +45,7 @@ export const STAMPS: StampMeta[] = [
     id: 'waiting-room-open',
     name: 'The Waiting Room',
     station: 'WAITING ROOM',
-    blurb: 'Agnes handed over the key without being asked twice.',
+    blurb: 'Opened the waiting room and traded from it, stove and all.',
     villageChange: 'Curtains washed and rehung in half the cottages on the lane.',
     villageLine:
       'Half the lane has washed its curtains. Nobody will say why. Everybody knows why.',
@@ -63,7 +63,7 @@ export const STAMPS: StampMeta[] = [
     id: 'goods-yard-open',
     name: 'Goods In',
     station: 'GOODS YARD',
-    blurb: 'Tom signed the shed over on the back of a docket.',
+    blurb: 'First sale out of the goods yard, paperwork be damned.',
     villageChange: 'The lane fence mended and the gate rehung; it clicks shut now.',
     villageLine:
       'Tom mended the lane fence on his way home and rehung the gate. It swings shut with a click, like it means it.',

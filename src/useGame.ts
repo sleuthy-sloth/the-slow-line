@@ -95,10 +95,14 @@ export function useGame() {
         sound.miss();
       }
     }
-    // A passenger served themselves from the shelves.
-    const servedBefore = before.save.saves?.passengers.filter((p) => p.state === 'served').length ?? 0;
-    const servedNow = now.save.saves?.passengers.filter((p) => p.state === 'served').length ?? 0;
-    if (servedNow > servedBefore && !now.enquiryFor) {
+    // A passenger bought by browsing: the purse went up in the zone
+    // with no enquiry sheet involved (recommendations coin above).
+    if (
+      now.phase === 'zone' &&
+      !before.enquiryFor &&
+      !now.enquiryFor &&
+      now.save.purse > before.save.purse
+    ) {
       sound.coin();
     }
     // A new arrival ran: train sounds, or the bus on its one arrival.

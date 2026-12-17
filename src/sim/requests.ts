@@ -52,7 +52,9 @@ function conditionMet(save: Save, req: StoryRequest): boolean {
     case 'restore':
       return save.decor.includes(c.decorId);
     case 'shelve-item':
-      return state.progress >= 1 && (save.shelves[c.itemId] ?? 0) > 0;
+      // The words are "shelve a honey bun, put by" — if it is already
+      // on the shelf when the letter arrives, that answers it.
+      return (save.shelves[c.itemId] ?? 0) > 0;
     case 'shelve-trade':
     case 'serve-trade':
       return state.progress >= c.count;
@@ -167,7 +169,7 @@ export function progressLabel(save: Save, req: StoryRequest): string {
     case 'restore':
       return `Waiting on: ${DECOR_BY_ID[c.decorId]?.name.toLowerCase() ?? c.decorId}.`;
     case 'shelve-item':
-      return state.progress >= 1
+      return (save.shelves[c.itemId] ?? 0) > 0
         ? 'On the shelf. Keep it there for them.'
         : `Waiting on: ${STOCK_BY_ID[c.itemId]?.name ?? c.itemId}, shelved.`;
   }

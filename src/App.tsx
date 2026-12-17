@@ -77,7 +77,7 @@ export default function App() {
         />
       )}
       {state.phase === 'morning' && <MorningScreen state={state} send={send} />}
-      {state.phase === 'zone' && <ZoneScreen state={state} send={send} />}
+      {state.phase === 'zone' && <ZoneScreen state={state} send={send} paused={settingsOpen} />}
       {state.phase === 'evening' && <EveningScreen state={state} send={send} />}
       {state.phase === 'finale' && <FinaleScreen state={state} send={send} restart={restart} />}
 

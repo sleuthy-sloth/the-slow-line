@@ -1,12 +1,11 @@
 import type { Save } from './types';
 import { RULES } from './rules';
 import { createDay, emptyGlimmer } from './day';
-import { ZONE_BY_ID } from './content/zones';
 import { dailyUpkeep, dailyRent } from './ledger';
 import { DECOR_BY_ID } from './content/decor';
 import { SHOP_BY_ID } from './content/shops';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 const KEY = 'the-slow-line/save/v1';
 
 export function newGame(seed = Date.now()): Save {
@@ -41,12 +40,12 @@ export function newGame(seed = Date.now()): Save {
     verdictSeen: false,
   };
   // A small starter shelf so the first day is not a puzzle box with no pieces.
-  save.shelves = {
-    'beacon-magazine': 4,
-    'urn-tea': 3,
-    'postcard-hollybush-bridge': 3,
-    'borrowed-blanket': 2,
-  };
+  save.store['beacon-magazine'] = 4;
+  save.store['urn-tea'] = 3;
+  save.store['postcard-hollybush-bridge'] = 3;
+  save.store['borrowed-blanket'] = 2;
+  save.shelves = { ...save.store };
+  save.store = {};
   return save;
 }
 
@@ -90,7 +89,9 @@ export function migrateSave(parsed: Save): Save | null {
     loanNotes: parsed.loanNotes ?? [],
     loansMade: parsed.loansMade ?? 0,
     verdictSeen: parsed.verdictSeen ?? false,
-    lastZone: parsed.lastZone,
+    // v6 predates weather persistence: yesterday starts overcast, and
+    // the pure weather derivation takes over from the next morning.
+    lastWeather: parsed.lastWeather ?? parsed.saves?.weather ?? 'overcast',
   };
   return save;
 }
@@ -109,36 +110,6 @@ export function clearGame(): void {
   } catch {
     /* nothing to do */
   }
-}
-
-/** Move everything in the cupboard onto the shelves, up to the shop's capacity. */
-export function shelveAll(save: Save): Save {
-  const shelves = { ...save.shelves };
-  for (const [id, qty] of Object.entries(save.store)) {
-    if (qty > 0) shelves[id] = (shelves[id] ?? 0) + qty;
-  }
-  return { ...save, shelves, store: {} };
-}
-
-export function clearShelves(save: Save): Save {
-  const store = { ...save.store };
-  for (const [id, qty] of Object.entries(save.shelves)) {
-    if (qty > 0) store[id] = (store[id] ?? 0) + qty;
-  }
-  return { ...save, shelves: {}, store };
-}
-
-/** Recompute the day's fixed costs from the current save. */
-export function refreshDayCosts(save: Save): Save {
-  if (!save.saves) return save;
-  return {
-    ...save,
-    saves: {
-      ...save.saves,
-      upkeep: dailyUpkeep(save),
-      fee: ZONE_BY_ID[save.saves.zone]?.fee ?? 0,
-    },
-  };
 }
 
 export { createDay, emptyGlimmer, dailyUpkeep, dailyRent, DECOR_BY_ID, SHOP_BY_ID };

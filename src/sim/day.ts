@@ -52,18 +52,32 @@ export function eventForDay(
   return pick(rng, eligible).id;
 }
 
+/**
+ * The weather for a given day, derived purely from seed + day so the
+ * Notice forecast, the morning preview, and the day itself can never
+ * disagree. Yesterday's weather biases today's (45% persistence,
+ * season pool permitting), and a fête day softens out of frost or
+ * drizzle. Iterating from day 1 is cheap at this game's scale.
+ */
+export function weatherForDay(seed: number, day: number): Weather {
+  let previous: Weather = 'overcast';
+  let weather: Weather = 'overcast';
+  for (let d = 1; d <= day; d++) {
+    weather = rollWeather(dayRng(seed ^ 0x9e3779b9, d), previous, d);
+    if (guaranteedEventForDay(seed, d) === 'village-fete') {
+      if (weather === 'frost') weather = 'clear';
+      else if (weather === 'drizzle') weather = 'overcast';
+    }
+    previous = weather;
+  }
+  return weather;
+}
+
 export function createDay(save: Save, day: number, zone: ZoneId): DayState {
   const rng = dayRng(save.seed, day);
-  const previous: Weather = save.saves?.weather ?? 'overcast';
-  let weather = rollWeather(rng, previous, day);
+  const weather = weatherForDay(save.seed, day);
   const eventId = eventForDay(save.seed, rng, day, weather);
-  // The parish would not hold a fête in a hard frost or steady drizzle;
-  // the day softens for it. (Deterministic, so the Notice preview agrees.)
-  if (eventId === 'village-fete') {
-    if (weather === 'frost') weather = 'clear';
-    else if (weather === 'drizzle') weather = 'overcast';
-  }
-  const tomorrowWeather = rollWeather(rng, weather, day + 1);
+  const tomorrowWeather = weatherForDay(save.seed, day + 1);
   const z = ZONE_BY_ID[zone] ?? ZONE_BY_ID.platform;
 
   return {
@@ -85,8 +99,6 @@ export function createDay(save: Save, day: number, zone: ZoneId): DayState {
     upkeep: 0,
     fee: z.fee,
     glimmer: emptyGlimmer(),
-    perfects: 0,
-    enquiries: 0,
   };
 }
 
@@ -105,7 +117,7 @@ export function spawnPassenger(save: Save, day: DayState, rng: Rng): Passenger {
       id,
       characterId: c.id,
       trade: c.wants,
-      patience: 16000,
+      patience: 32000,
       spawnedAt: 0,
       state: 'browsing',
       purchases: 0,
@@ -144,7 +156,7 @@ export function spawnPassenger(save: Save, day: DayState, rng: Rng): Passenger {
     trade,
     // Bus passengers have already waited once today; they are kind about
     // it, but their patience is a little thinner.
-    patience: day.eventId === 'rail-replacement' ? 13500 : 17000,
+    patience: day.eventId === 'rail-replacement' ? 26000 : 35000,
     spawnedAt: 0,
     state: 'browsing',
     purchases: 0,

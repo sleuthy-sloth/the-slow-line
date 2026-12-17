@@ -4,6 +4,7 @@ import { newGame } from '../save';
 import { STOCK, STOCK_BY_ID } from '../content/stock';
 import { RULES } from '../rules';
 import { ZONE_BY_ID } from '../content/zones';
+import { SHOPS } from '../content/shops';
 
 /** Dismiss any dialogue the story has queued. */
 function clearDialogue(s: GameState): GameState {
@@ -22,20 +23,28 @@ function playThrough(seed: number): { final: GameState; days: number[] } {
   s = clearDialogue(s);
   const days: number[] = [];
 
-  for (let guard = 0; guard < 400; guard++) {
+  for (let guard = 0; guard < 4000; guard++) {
     if (s.phase === 'finale') break;
 
     if (s.phase === 'title' || s.phase === 'morning') {
-      // Morning shopping, cheap and broad.
+      // Morning shopping the way the tutorial teaches: boxes from the
+      // classifieds, straight onto the shelves via BUY_BOX.
       for (const item of STOCK) {
-        const price = item.buy;
-        if (s.save.purse > price * 3) {
-          s = reducer(s, { type: 'BUY_STOCK', itemId: item.id, qty: 2 });
+        const price = item.buy * 3;
+        if (s.save.purse > price * 2) {
+          s = reducer(s, { type: 'BUY_BOX', itemId: item.id, qty: 3, price });
         }
       }
-      // Shelve the cupboard.
-      for (const [id, qty] of Object.entries(s.save.store)) {
-        if (qty > 0) s = reducer(s, { type: 'SHELVE', itemId: id, qty });
+      // Sign a lease when one is offered and the tin can bear it.
+      for (const shop of SHOPS) {
+        if (
+          s.save.day >= shop.unlockDay &&
+          s.save.shops[shop.id] === false &&
+          s.save.purse > shop.lease + 20
+        ) {
+          s = reducer(s, { type: 'LEASE_SHOP', shopId: shop.id });
+          s = clearDialogue(s);
+        }
       }
       // Open the richest zone unlocked so far.
       const unlocked = s.save.zones.slice().sort((a, b) => ZONE_BY_ID[b].unlockDay - ZONE_BY_ID[a].unlockDay);
@@ -51,7 +60,7 @@ function playThrough(seed: number): { final: GameState; days: number[] } {
         continue;
       }
       // Trains keep coming until they stop.
-      if (day.passengers.length === 0 && day.trainIndex < day.trains) {
+      if (!day.passengers.some((p) => p.state === 'browsing' || p.state === 'enquiring') && day.trainIndex < day.trains) {
         s = reducer(s, { type: 'TRAIN' });
         continue;
       }

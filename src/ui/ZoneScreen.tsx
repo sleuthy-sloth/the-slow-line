@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { calendarFor, dayChipLabel } from '../sim/calendar';
 import type { Action, GameState } from '../sim/reducer';
+import type { Trade } from '../sim/types';
 import { RULES, shelfCount, sellChance } from '../sim/rules';
 import { ZONE_BY_ID } from '../sim/content/zones';
 import { WEATHER } from '../sim/content/weather';
@@ -18,6 +19,7 @@ import { availableLoanBooks, hasLendingShelf, unreadLoanNotes } from '../sim/len
 import { KEEPER_BY_ZONE } from '../sim/content/keepers';
 import { askLine, greetingLine, orderFor, orderLabel } from '../sim/orders';
 import { CHARACTER_BY_ID } from '../sim/content/characters';
+import { tutorialShowing } from './Tutorial';
 
 /**
  * The zone screen: the diorama, the passengers, and the persistent chrome —
@@ -27,9 +29,12 @@ import { CHARACTER_BY_ID } from '../sim/content/characters';
 export function ZoneScreen({
   state,
   send,
+  paused = false,
 }: {
   state: GameState;
   send: (a: Action) => void;
+  /** Settings sheet open: patience holds still. */
+  paused?: boolean;
 }) {
   const save = state.save;
   const day = save.saves;
@@ -84,17 +89,11 @@ export function ZoneScreen({
 
   const active = useMemo(
     () =>
-      (day?.passengers ?? []).filter((p) => p.state === 'browsing' || p.state === 'enquiring'),
+      (day?.passengers ?? []).filter(
+        (p) => p.state === 'browsing' || p.state === 'enquiring' || p.state === 'served'
+      ),
     [day?.passengers]
   );
-
-  // A toast is a passing word, not a permanent fixture: it fades on its
-  // own after a few seconds so it never sits over the HUD for the day.
-  useEffect(() => {
-    if (!state.notice) return;
-    const t = window.setTimeout(() => send({ type: 'NOTICE', text: null }), 5200);
-    return () => window.clearTimeout(t);
-  }, [state.notice, send]);
 
   // A pulse for walk cycles and patience.
   useEffect(() => {
@@ -105,7 +104,17 @@ export function ZoneScreen({
     return () => window.clearInterval(t);
   }, []);
 
-  // Arrival bookkeeping and patience.
+  // Arrival bookkeeping and patience. The clock holds still while an
+  // enquiry, dialogue, sheet, settings, or Agnes's tutorial prompt is
+  // up — a calm game does not punish slow reading. Trains are called
+  // by the player (the button below), never on a timer.
+  const patiencePaused =
+    paused ||
+    !!state.enquiryFor ||
+    !!state.dialogue ||
+    state.overlay !== 'none' ||
+    tutorialShowing(state);
+  const lastTick = useRef(Date.now());
   useEffect(() => {
     const now = Date.now();
     for (const p of active) {
@@ -113,28 +122,29 @@ export function ZoneScreen({
     }
   }, [active]);
 
-  // Bring the next train in after a few beats, and let bored passengers go.
-  // The player drives the timetable: a train only comes when they say so,
-  // so reading the Notice or a sheet never plays the day out from under
-  // them. A bored passenger still wanders off on their own.
   useEffect(() => {
-    if (!day || state.enquiryFor || state.dialogue || state.overlay !== 'none') return;
-    const t = window.setTimeout(() => {
-      if (!day) return;
+    const t = window.setInterval(() => {
       const now = Date.now();
+      const dt = now - lastTick.current;
+      lastTick.current = now;
+      if (!day) return;
+      if (patiencePaused) {
+        // Shift every arrival forward by the paused span.
+        for (const id of Object.keys(arrivedAt.current)) {
+          arrivedAt.current[id] += dt;
+        }
+        return;
+      }
       const stale = day.passengers.find(
         (p) =>
-          (p.state === 'browsing' || p.state === 'enquiring') &&
+          (p.state === 'browsing' || p.state === 'enquiring' || p.state === 'served') &&
           arrivedAt.current[p.id] &&
-          now - arrivedAt.current[p.id] > (p.patience ?? 24000)
+          now - arrivedAt.current[p.id] > p.patience
       );
-      if (stale) {
-        if (state.enquiryFor === stale.id) send({ type: 'CLOSE_ENQUIRY' });
-        send({ type: 'LEAVE', passengerId: stale.id });
-      }
-    }, 2600);
-    return () => window.clearTimeout(t);
-  }, [day, state.enquiryFor, state.dialogue, state.overlay, send, active.length]);
+      if (stale) send({ type: 'LEAVE', passengerId: stale.id });
+    }, 500);
+    return () => window.clearInterval(t);
+  }, [day, patiencePaused, send]);
 
   if (!day) return null;
 
@@ -160,7 +170,11 @@ export function ZoneScreen({
 
   const done = active.length === 0 && day.trainIndex >= day.trains;
   const noMorePassengers = active.length === 0;
-  const trainsLeft = Math.max(0, day.trains - day.trainIndex);
+
+  const bareSave = { ...save, shelves: {}, decor: [], shops: {} };
+  const bareDay = { ...day, glimmer: { reading: 0, refreshment: 0, comfort: 0, souvenir: 0 } };
+
+  const trading = ['reading', 'refreshment', 'comfort', 'souvenir'] as Trade[];
 
   // Speech bubbles live in an HTML layer over the diorama so their words stay
   // legible at any screen size.
@@ -191,7 +205,7 @@ export function ZoneScreen({
   const portraitPhone = window.matchMedia('(max-width: 640px) and (orientation: portrait)').matches;
   const landscapePhone = window.matchMedia('(max-height: 500px) and (orientation: landscape)').matches;
   const minPx = (talking: boolean) =>
-    portraitPhone ? (talking ? 150 : 84) : landscapePhone ? (talking ? 150 : 84) : 0;
+    portraitPhone ? (talking ? 136 : 58) : landscapePhone ? (talking ? 150 : 58) : 0;
   const effW = (talking: boolean, width: number) =>
     Math.max(width, (minPx(talking) / Math.max(stagePxW, 1)) * 1600);
   const effH = (talking: boolean) => (talking ? (portraitPhone ? 190 : 128) : 76);
@@ -211,11 +225,11 @@ export function ZoneScreen({
 
   const bubbleSpots = active.map((p, i) => {
     const talking = p.state === 'enquiring';
-    const width = talking ? 224 : 116;
+    const width = talking || p.state === 'served' ? 224 : 116;
     const lane = laneFor(i);
     const px = spotFor(i) + (talking ? 26 : 0);
     const w = effW(talking, width);
-    const x = Math.min(Math.max(px - w / 2, 16), Math.max(16, 1600 - w - 16));
+    const x = Math.min(Math.max(px - width / 2, 16), Math.max(16, 1600 - w - 16));
     const y = lane - place.height - (talking ? 118 : 72) - (i % 3) * 26;
     return { p, i, talking, width, x, y, w, h: effH(talking) };
   });
@@ -226,22 +240,14 @@ export function ZoneScreen({
   for (const spot of layoutOrder) {
     const rect: Placed = { x: spot.x, y: spot.y, w: spot.w, h: spot.h };
     let guard = 0;
-    // Try upward first (a thought bubble rises), then sideways, rather
-    // than giving up and leaving two bubbles on top of each other. On a
-    // phone the minimum legible widths make a cluster genuinely wide,
-    // so sideways is usually the only answer.
-    const shifts = [0, 62, -62, 124, -124, 186, -186, 248, -248];
-    while (placed.some((q) => overlaps(rect, q)) && guard < 24) {
-      const up = 1 + Math.floor(guard / shifts.length);
-      rect.y = spot.y - up * 46;
-      rect.x = Math.min(
-        Math.max(spot.x + shifts[guard % shifts.length], 16),
-        Math.max(16, 1600 - rect.w - 16)
-      );
+    while (placed.some((q) => overlaps(rect, q)) && guard < 8) {
+      rect.y -= 58;
       guard += 1;
       if (rect.y < 6) {
-        // No headroom left: stay at the top and keep nudging sideways.
-        rect.y = 6;
+        // No headroom left: nudge sideways instead of leaving the stage.
+        rect.y = spot.y;
+        rect.x = Math.min(rect.x + 90, Math.max(16, 1600 - rect.w - 16));
+        if (guard > 4) break;
       }
     }
     spot.x = rect.x;
@@ -250,6 +256,11 @@ export function ZoneScreen({
   }
 
   const bubbles = bubbleSpots.map(({ p, i, talking, width, x, y }) => {
+    const served = p.state === 'served';
+    const waited = arrivedAt.current[p.id]
+      ? Date.now() - arrivedAt.current[p.id]
+      : 0;
+    const fading = !talking && !served && waited > p.patience - 6000;
     return (
       <Bubble
         key={p.id}
@@ -257,10 +268,11 @@ export function ZoneScreen({
         y={y}
         width={width}
         height={talking ? 104 : 58}
-        className={talking ? 'bubble-talking' : 'bubble-idle-wrap'}
+        className={`${talking ? 'bubble-talking' : 'bubble-idle-wrap'}${fading ? ' bubble-fading' : ''}${served ? ' bubble-served' : ''}`}
         rotate={(i % 2 === 0 ? -1 : 1) * 1.2}
         onClick={() => {
-          if (talking) send({ type: 'OPEN_ENQUIRY', passengerId: p.id });
+          if (served) send({ type: 'LEAVE', passengerId: p.id });
+          else if (talking) send({ type: 'OPEN_ENQUIRY', passengerId: p.id });
           else send({ type: 'BROWSE', passengerId: p.id });
         }}
       >
@@ -272,9 +284,14 @@ export function ZoneScreen({
             </div>
             <div className="bubble-cta">Tap to recommend something</div>
           </div>
+        ) : served ? (
+          <div className="bubble-thanks">
+            <span>Thank you kindly.</span>
+            <span className="bubble-cta">Tap to wave them off</span>
+          </div>
         ) : (
           <div className="bubble-idle">
-            <span className="bubble-dots">{'···'}</span>
+            <span className="bubble-dots">{fading ? '…' : '···'}</span>
             <TradeBadge trade={p.trade} size={30} />
             {p.stack.length > 0 && <span className="bubble-count">{p.stack.length}</span>}
           </div>
@@ -401,39 +418,16 @@ export function ZoneScreen({
               const spot = spotFor(i);
               const x = p.state === 'enquiring' ? spot + 26 : spot;
               const hash = [...p.id].reduce((a, ch) => a + ch.charCodeAt(0), 0);
-              const height = place.height * (p.characterId ? 1.04 : 1);
-              const bob = () => {
-                if (p.state === 'enquiring') send({ type: 'OPEN_ENQUIRY', passengerId: p.id });
-                else send({ type: 'BROWSE', passengerId: p.id });
-              };
               return (
                 <g key={p.id} className="anim-passenger-in">
                   <SpriteFigure
                     x={x}
                     y={lane}
-                    height={height}
+                    height={place.height * (p.characterId ? 1.04 : 1)}
                     trade={p.trade}
                     seed={hash}
                     facing={1}
                     festive={p.festive}
-                  />
-                  {/* The painted figure is part of the scene, so the tap
-                      target is an invisible box over it — the hint says a
-                      passenger can be tapped, and now one can. */}
-                  <rect
-                    className="passenger-hit"
-                    x={x - height * 0.28}
-                    y={lane - height - 10}
-                    width={height * 0.56}
-                    height={height + 16}
-                    fill="transparent"
-                    onClick={bob}
-                    role="button"
-                    aria-label={
-                      p.state === 'enquiring'
-                        ? 'Someone asking for something — tap to help'
-                        : 'A passenger — tap to let them browse'
-                    }
                   />
                 </g>
               );
@@ -465,9 +459,10 @@ export function ZoneScreen({
               {Array.from({ length: day.trains }, (_, i) => (
                 <span
                   key={i}
-                  title={i === day.busTrainIndex ? 'The replacement bus' : undefined}
                   className={`train-pip${i === day.busTrainIndex ? ' bus' : ''}${i < day.trainIndex ? ' done' : i === day.trainIndex ? ' now' : ''}`}
-                />
+                >
+                  {i === day.busTrainIndex ? 'BUS' : ''}
+                </span>
               ))}
             </span>
           </div>
@@ -483,19 +478,21 @@ export function ZoneScreen({
         {/* Top-right: takings and purse */}
         <div className="tr">
           <div className="purse-row">
-            <span className="purse-gain" title="Taken today">
-              {day.takings.reduce((a, t) => a + t.amount, 0) > 0 ? '+' : ''}
-              {day.takings.reduce((a, t) => a + t.amount, 0)}
+            <span className="purse-figure">
+              <span className="purse-gain">
+                {day.takings.reduce((a, t) => a + t.amount, 0) > 0 ? '+' : ''}
+                {day.takings.reduce((a, t) => a + t.amount, 0)}
+              </span>
+              <span className="purse-caption">today</span>
             </span>
             <Coin size={15} />
-            <span className="purse-total" title="In the tin">
-              {save.purse}
+            <span className="purse-figure">
+              <span className="purse-total">{save.purse}</span>
+              <span className="purse-caption">in the tin</span>
             </span>
-            <span className="purse-bag" title="Shelf stock and cupboard" aria-hidden>
-              <TabGlyph which="bags" />
-            </span>
+            <Coin size={15} />
           </div>
-          <Tag tone="blue">{done ? 'Timetable Done' : 'In Shop'}</Tag>
+          <Tag tone="blue">{done ? 'Last Train In' : zone.name.replace('Hollybush Station — ', '')}</Tag>
           <div className="daychip">{dayChipLabel(day.day)}</div>
         </div>
 
@@ -504,24 +501,22 @@ export function ZoneScreen({
           {RIBBON_ORDER.map((trade) => {
             const meta = TRADE_META[trade];
             const count = shelfCount(save, trade);
-            const chance = Math.round(sellChance(save, day, trade) * 100);
+            const chance = sellChance(save, day, trade);
+            const bare = sellChance(bareSave, bareDay, trade);
+            const delta = Math.round((chance - bare) * 100);
             return (
-              <div
-                className="ribbon"
-                key={trade}
-                role="listitem"
-                title={`${meta.blurb}\n${count} shelved for ${meta.label.toLowerCase()} — ${chance}% of that crowd finds something`}
-              >
+              <div className="ribbon" key={trade} role="listitem" aria-label={`${meta.label}: ${count} shelved, ${Math.round(chance * 100)} percent find something`}>
                 <span className="ribbon-n">{count}</span>
                 <span className="ribbon-body" style={{ background: meta.colour }}>
                   <TradeBadge trade={trade} size={44} />
                   <span className="ribbon-label">{meta.short.toUpperCase()}</span>
                 </span>
-                {/* Every passenger who wants this trade rolls against this
-                    number. It used to be an unlabelled delta, which read as
-                    a bug at 0 stock. */}
-                <span className="ribbon-delta" title="Chance a passenger finds something">
-                  {chance}%
+                <span className="ribbon-chance">
+                  {Math.round(chance * 100)}% find
+                </span>
+                <span className={`ribbon-delta ${delta >= 0 ? 'up' : 'down'}`}>
+                  {delta >= 0 ? '+' : ''}
+                  {delta}
                 </span>
               </div>
             );
@@ -544,8 +539,8 @@ export function ZoneScreen({
               onClick={() => send({ type: 'TRAIN' })}
             >
               {day.trainIndex === day.busTrainIndex
-                ? `Bring the bus in (${trainsLeft} of ${day.trains} left)`
-                : `Bring the next train (${trainsLeft} of ${day.trains} left)`}
+                ? `The bus is due (${day.trains - day.trainIndex} left)`
+                : `Next train in (${day.trains - day.trainIndex} left)`}
             </button>
           )}
           {done && (
@@ -553,17 +548,13 @@ export function ZoneScreen({
               Close up for the day
             </button>
           )}
-          {active.length > 0 && (
+          {!done && (
             <div className="hint">
-              Tap a passenger or their bubble to let them browse. A tall bubble is someone
-              asking for something — tap it to help.
-            </div>
-          )}
-          {active.length === 0 && !done && (
-            <div className="hint">
-              {day.trainIndex === day.busTrainIndex
-                ? 'The platform is empty. The replacement bus is waiting on the timetable.'
-                : 'The platform is empty. The next train is yours to call in.'}
+              {active.length > 0
+                ? 'Tap a bubble to help, or a passenger to let them browse.'
+                : day.trainIndex === day.busTrainIndex
+                  ? 'The platform is empty. Call the replacement bus when you are ready.'
+                  : 'The platform is empty. Call the next train when you are ready.'}
             </div>
           )}
         </div>

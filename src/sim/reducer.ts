@@ -1,5 +1,5 @@
 import type { DayState, Passenger, Save, Trade, ZoneId } from './types';
-import { RULES, listPrice, sellChance, shelfItems } from './rules';
+import { RULES, sellChance } from './rules';
 import { dayRng } from './rng';
 import {
   attemptBrowse,
@@ -24,7 +24,6 @@ import {
   type RequestEvent,
 } from './requests';
 import { CHARACTER_BY_ID } from './content/characters';
-import { TRADE_META } from './content/trades';
 import { ensureOrders, missedYesterday, noteOrderSold, thanksLine } from './orders';
 import {
   AUTO_LOAN_CHANCE,
@@ -98,7 +97,6 @@ export type Action =
   | { type: 'CLOSE_UP' }
   | { type: 'NEXT_DAY' }
   | { type: 'CONTINUE_YEAR' }
-  | { type: 'BUY_STOCK'; itemId: string; qty: number }
   | { type: 'SHELVE'; itemId: string; qty: number }
   | { type: 'UNSHELVE'; itemId: string; qty: number }
   | { type: 'BUY_DECOR'; decorId: string }
@@ -110,7 +108,6 @@ export type Action =
   | { type: 'MARK_LETTERS_READ' }
   | { type: 'MARK_LOAN_NOTES_READ' }
   | { type: 'NOTICE'; text: string | null }
-  | { type: 'RESTART' };
 
 /** Run any story beats that are now due, queueing the first for dialogue. */
 function checkBeats(state: GameState): GameState {
@@ -166,6 +163,20 @@ function requestNotice(events: RequestEvent[]): string | null {
   return null;
 }
 
+/** Notice line for requests completed between two states, if any. */
+function requestNoticeFor(after: GameState, before: GameState): string | null {
+  const doneBefore = new Set(
+    Object.entries(before.save.requests)
+      .filter(([, r]) => r.status === 'done')
+      .map(([id]) => id)
+  );
+  const newly = Object.entries(after.save.requests)
+    .filter(([id, r]) => r.status === 'done' && !doneBefore.has(id))
+    .map(([id]) => id);
+  if (newly.length === 0) return null;
+  return 'A regular\u2019s request is done. A postcard is in the journal.';
+}
+
 /** Settle story-chain requests after an action that might satisfy one. */
 function withSettled(state: GameState, keepNotice = false): GameState {
   const day = state.save.saves?.day ?? state.save.day;
@@ -175,6 +186,37 @@ function withSettled(state: GameState, keepNotice = false): GameState {
     ...state,
     save,
     notice: keepNotice ? state.notice : requestNotice(events) ?? state.notice,
+  };
+}
+
+/** Purchase cap, Marmalade permitting. */
+function purchaseCap(save: Save): number {
+  return save.decor.includes('marmalade-cat')
+    ? RULES.purchasesWithCat
+    : RULES.purchasesPerPassenger;
+}
+
+/**
+ * Zone stamps are earned by deed, not by calendar: the waiting room
+ * stamp when you first open (or sell in) the waiting room, Goods In
+ * on the first sale out of the goods yard.
+ */
+function withZoneStamp(state: GameState, zone: ZoneId, deed: 'open' | 'sale' = 'sale'): GameState {
+  const stampId =
+    zone === 'waiting-room'
+      ? 'waiting-room-open'
+      : zone === 'goods-yard' && deed === 'sale'
+        ? 'goods-yard-open'
+        : null;
+  if (!stampId || state.save.stamps.includes(stampId)) return state;
+  const line =
+    stampId === 'waiting-room-open'
+      ? 'The waiting room is open for trade. That is a stamp in the book.'
+      : 'First sale out of the goods yard. Goods In — another stamp.';
+  return {
+    ...state,
+    save: { ...state.save, stamps: [...state.save.stamps, stampId] },
+    notice: state.notice ? `${state.notice} ${line}` : line,
   };
 }
 
@@ -211,22 +253,30 @@ export function reducer(state: GameState, action: Action): GameState {
 
     case 'BUY_BOX': {
       if (state.save.purse < action.price) return { ...state, notice: 'Not enough in the tin.' };
-      // A box bought in the morning goes straight onto the shelves. The
-      // cupboard still exists for stock taken down mid-run, but buying
-      // and then having to hunt for a second button was where new
-      // players lost the thread (nothing on the Notice said so).
-      return {
+      // Morning purchases go straight onto the shelves — no cupboard
+      // trip — and through the same story-chain bookkeeping as SHELVE,
+      // so "shelve N" letters progress on exactly what the tutorial
+      // teaches.
+      const bought: GameState = {
         ...state,
-        save: {
-          ...state.save,
-          purse: state.save.purse - action.price,
-          shelves: {
-            ...state.save.shelves,
-            [action.itemId]: (state.save.shelves[action.itemId] ?? 0) + action.qty,
+        save: noteShelved(
+          {
+            ...state.save,
+            purse: state.save.purse - action.price,
+            shelves: {
+              ...state.save.shelves,
+              [action.itemId]: (state.save.shelves[action.itemId] ?? 0) + action.qty,
+            },
           },
-        },
-        notice: `${action.qty} × ${STOCK_BY_ID[action.itemId]?.name ?? 'stock'} onto the shelves.`,
+          action.itemId,
+          action.qty
+        ),
+        notice: `Bought ${action.qty} × ${STOCK_BY_ID[action.itemId]?.name ?? 'stock'} — straight onto the shelves.`,
       };
+      const settled = withSettled(bought, true);
+      return settled.save === bought.save
+        ? bought
+        : { ...settled, notice: [bought.notice, requestNoticeFor(settled, bought)].filter(Boolean).join(' ') };
     }
 
     case 'START': {
@@ -249,18 +299,17 @@ export function reducer(state: GameState, action: Action): GameState {
       }
       if (day.weather === 'snow') seasonalStamps.push('first-snow');
       const newStamps = seasonalStamps.filter((id) => !state.save.stamps.includes(id));
-      return checkBeats({
+      return withZoneStamp(checkBeats({
         ...state,
         save: {
           ...ensureOrders(state.save, state.save.day),
           stamps: [...state.save.stamps, ...newStamps],
           villageRevealed: [...state.save.villageRevealed, ...revealed],
-          lastZone: action.zone,
           saves: { ...day, upkeep: dailyUpkeep(state.save) },
         },
         phase: 'zone',
         notice: null,
-      });
+      }), action.zone, 'open');
     }
 
     case 'SET_PHASE':
@@ -320,6 +369,8 @@ export function reducer(state: GameState, action: Action): GameState {
         const next = { ...passengers[idx] };
         next.purchases += 1;
         next.stack = [...next.stack, result.itemName ?? ''];
+        // Finished shopping: a thank-you bubble, tap to send them off.
+        if (next.purchases >= purchaseCap(save)) next.state = 'served';
         passengers[idx] = next;
 
         const shelves = { ...save.shelves };
@@ -337,7 +388,7 @@ export function reducer(state: GameState, action: Action): GameState {
           takings.push({ trade: p.trade, amount: result.price, count: 1 });
         }
 
-        return withOrderSale(withSettled({
+        return withZoneStamp(withOrderSale(withSettled({
           ...state,
           save: noteSold(
             {
@@ -348,27 +399,17 @@ export function reducer(state: GameState, action: Action): GameState {
             },
             p.trade
           ),
-          notice: `${result.itemName ?? 'Something'} — +${result.price}.`,
-        }), p.trade);
+        }), p.trade), day.zone);
       }
 
       if (result.raisedEnquiry) {
-        // They stand and wait with the bubble over their head: tapping
-        // it opens the sheet. Auto-opening would take the decision out
-        // of the player's hands (and made the bubble itself untappable).
         const enquiry = makeEnquiry(rng, p.trade, p.characterId);
         passengers[idx] = { ...passengers[idx], state: 'enquiring', enquiry };
         return {
           ...state,
-          save: {
-            ...save,
-            saves: {
-              ...day,
-              passengers,
-              enquiries: (day.enquiries ?? 0) + 1,
-            },
-          },
-          notice: p.characterId ? 'A regular wants a word.' : 'Someone is waving you over.',
+          save: { ...save, saves: { ...day, passengers } },
+          enquiryFor: p.id,
+          notice: p.characterId ? 'A regular wants a word.' : 'Someone is calling you over.',
         };
       }
 
@@ -397,16 +438,7 @@ export function reducer(state: GameState, action: Action): GameState {
       }
 
       passengers[idx] = { ...passengers[idx], state: 'leaving' };
-      return {
-        ...state,
-        save: { ...save, saves: { ...day, passengers } },
-        notice:
-          shelfItems(save, p.trade).length === 0
-            ? `Nothing on the shelves for ${TRADE_META[p.trade].label.toLowerCase()} — they had a look and moved on.`
-            : `${
-                (p.characterId && CHARACTER_BY_ID[p.characterId]?.name.split(' ')[0]) || 'A passenger'
-              } had a look and did not find anything.`,
-      };
+      return { ...state, save: { ...save, saves: { ...day, passengers } } };
     }
 
     case 'OPEN_ENQUIRY':
@@ -439,7 +471,9 @@ export function reducer(state: GameState, action: Action): GameState {
         }
         return {
           ...x,
-          state: 'browsing' as const,
+          state: (x.purchases + 1 >= purchaseCap(save) ? 'served' : 'browsing') as
+            | 'served'
+            | 'browsing',
           enquiry: undefined,
           purchases: x.purchases + 1,
           stack: [...x.stack, item.name],
@@ -471,13 +505,7 @@ export function reducer(state: GameState, action: Action): GameState {
         purse: save.purse + (sold ? item.sell : 0),
         reputation: save.reputation + (verdict.verdict === 'perfect' ? 1 : 0),
         shelves,
-        saves: {
-          ...day,
-          passengers,
-          glimmer,
-          takings,
-          perfects: (day.perfects ?? 0) + (verdict.verdict === 'perfect' ? 1 : 0),
-        },
+        saves: { ...day, passengers, glimmer, takings },
       };
 
       const settled = withSettled(
@@ -492,7 +520,7 @@ export function reducer(state: GameState, action: Action): GameState {
         },
         true
       );
-      return sold ? withOrderSale(settled, p.trade) : settled;
+      return sold ? withZoneStamp(withOrderSale(settled, p.trade), day.zone) : settled;
     }
 
     case 'LEND': {
@@ -519,7 +547,9 @@ export function reducer(state: GameState, action: Action): GameState {
         x.id === p.id
           ? {
               ...x,
-              state: 'browsing' as const,
+              state: (x.purchases + 1 >= purchaseCap(save) ? 'served' : 'browsing') as
+                | 'served'
+                | 'browsing',
               enquiry: undefined,
               purchases: x.purchases + 1,
               stack: [...x.stack, `borrowed ${lent.book.name}`],
@@ -531,7 +561,7 @@ export function reducer(state: GameState, action: Action): GameState {
         save: {
           ...lent.save,
           reputation: save.reputation + (perfect ? 1 : 0),
-          saves: { ...day, passengers, glimmer, perfects: (day.perfects ?? 0) + (perfect ? 1 : 0) },
+          saves: { ...day, passengers, glimmer },
         },
         enquiryFor: null,
         notice: `${pick(rng, LEND_REPLIES)} (${lent.book.name}, back day ${lent.loan.dueDay}.)`,
@@ -574,8 +604,8 @@ export function reducer(state: GameState, action: Action): GameState {
         rent,
         net,
         served: day.passengers.filter((p) => p.purchases > 0).length,
-        enquiries: day.enquiries ?? 0,
-        perfects: day.perfects ?? 0,
+        enquiries: day.passengers.filter((p) => p.enquiry).length,
+        perfects: Object.values(day.glimmer).filter((g) => g >= GLIMMER_PERFECT).length,
       };
 
       const nextSave: Save = {
@@ -588,7 +618,6 @@ export function reducer(state: GameState, action: Action): GameState {
           upkeep,
           fee,
           rent,
-          stockBought: 0,
           net,
         },
       };
@@ -604,7 +633,12 @@ export function reducer(state: GameState, action: Action): GameState {
       // last-train beat, which closes the trial chapter).
       let next: GameState = checkBeats({
         ...state,
-        save: { ...save, day: nextDay, saves: null },
+        save: {
+          ...save,
+          day: nextDay,
+          saves: null,
+          lastWeather: save.saves?.weather ?? save.lastWeather ?? 'overcast',
+        },
         phase: 'morning',
         summary: null,
       });
@@ -701,24 +735,6 @@ export function reducer(state: GameState, action: Action): GameState {
         summary: null,
         notice: null,
       });
-    }
-
-    case 'BUY_STOCK': {
-      const item = STOCK_BY_ID[action.itemId];
-      if (!item) return state;
-      const price = listPrice(state.save, item) * action.qty;
-      if (state.save.purse < price) return { ...state, notice: 'Not enough in the tin.' };
-      return {
-        ...state,
-        save: {
-          ...state.save,
-          purse: state.save.purse - price,
-          store: {
-            ...state.save.store,
-            [action.itemId]: (state.save.store[action.itemId] ?? 0) + action.qty,
-          },
-        },
-      };
     }
 
     case 'SHELVE': {
@@ -852,9 +868,6 @@ export function reducer(state: GameState, action: Action): GameState {
 
     case 'NOTICE':
       return { ...state, notice: action.text };
-
-    case 'RESTART':
-      return state;
 
     default:
       return state;

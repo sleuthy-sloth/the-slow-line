@@ -11,7 +11,7 @@ import { STAMPS, STAMP_BY_ID, pendingVillageNews } from '../sim/content/stamps';
 import { POSTCARDS } from '../sim/content/postcards';
 import { CHARACTERS } from '../sim/content/characters';
 import { STOCK, STOCK_BY_ID } from '../sim/content/stock';
-import { EVENT_BY_ID, guaranteedEventForDay } from '../sim/content/events';
+import { EVENTS, EVENT_BY_ID, guaranteedEventForDay } from '../sim/content/events';
 import { createDay } from '../sim/day';
 import { WEATHER } from '../sim/content/weather';
 import { SHOPS } from '../sim/content/shops';
@@ -140,32 +140,24 @@ export function TitleScreen({
 
           {panel === 'howto' && (
             <div className="title-panel title-howto" role="dialog" aria-label="How to play">
-              <div className="howto-scroll">
               <p>
                 <b>The shape of a day.</b> Read the Hollybush Notice, buy stock from the
-                classifieds, and shelve it — bought stock sits in the cupboard until you
-                put it out, and a cupboard sells nothing. Then pick one part of the station
-                to open.
+                classifieds — it goes straight onto the shelves — and open a part of
+                the station. The station tab shows what is shelved, if you want to
+                take anything back down. Trains bring
+                passengers; their coat colour is what they want — purple reading, green
+                refreshment, terracotta comfort, blue souvenirs.
               </p>
               <p>
-                <b>Trains are yours to call.</b> When the platform is empty, tap the brass
-                button to bring the next one in. Their passengers want what their coat
-                colour says: purple reading, green refreshment, terracotta comfort, blue
-                souvenirs.
+                <b>Kindness is the whole business.</b> Tap an enquiry bubble and recommend
+                what answers them. There are no wrong answers, only better ones, and
+                nobody leaves cross. Evenings, you count the tin.
               </p>
               <p>
-                <b>Kindness is the whole business.</b> Tap a passenger to let them browse. If
-                they find nothing, they may ask for something in particular — tap the tall
-                bubble, and the shelf tells you how well each thing answers them before you
-                offer it. There are no wrong answers, only better ones, and nobody leaves
-                cross.
+                Fourteen days to prove the station deserves its trains. Then the year
+                turns — seasons, fêtes, leases, letters, and a village that notices.
+                Agnes teaches the first day, if you let her.
               </p>
-              <p>
-                <b>Fourteen days</b> to prove the station deserves its trains. Then the year
-                turns — seasons, fêtes, leases, letters, and a village that notices. Agnes
-                teaches the first day, if you let her.
-              </p>
-              </div>
               <div className="title-menu-row">
                 <button className="btn btn-green" onClick={() => setPanel('none')}>
                   Back
@@ -265,9 +257,6 @@ export function MorningScreen({ state, send }: { state: GameState; send: (a: Act
   const pendingShop = SHOPS.find(
     (s) => save.shops[s.id] !== undefined && !save.shops[s.id] && day >= s.unlockDay
   );
-  // The lease the player can afford to sign today, if any: worth saying
-  // now rather than making them open the sheet to find out.
-  const affordLease = pendingShop !== undefined && save.purse >= pendingShop.lease;
 
   return (
     <div className="screen morningscreen">
@@ -368,6 +357,11 @@ export function MorningScreen({ state, send }: { state: GameState; send: (a: Act
 
           <article className="np-col np-stamps">
             <Tag tone="gold">Stamps</Tag>
+            <details className="np-stamps-details">
+              <summary>
+                {save.stamps.length}/{STAMPS.length} stamps · {save.postcards.length}{' '}
+                postcard{save.postcards.length === 1 ? '' : 's'}
+              </summary>
             <div className="stamp-row">
               {STAMPS.map((s) => (
                 <span
@@ -378,10 +372,7 @@ export function MorningScreen({ state, send }: { state: GameState; send: (a: Act
                 </span>
               ))}
             </div>
-            <p className="np-small">
-              {save.postcards.length} postcard{save.postcards.length === 1 ? '' : 's'} in the
-              journal.
-            </p>
+            </details>
             <button
               className="btn btn-paper"
               onClick={() => send({ type: 'OVERLAY', overlay: 'book' })}
@@ -464,7 +455,12 @@ export function MorningScreen({ state, send }: { state: GameState; send: (a: Act
             className="btn btn-paper"
             onClick={() => send({ type: 'OVERLAY', overlay: 'workshop' })}
           >
-            The workshop (decor still to restore)
+            {(() => {
+              const left = DECOR.filter((d) => !save.decor.includes(d.id)).length;
+              return left > 0
+                ? `The workshop (${left} still to restore)`
+                : 'The workshop (all restored)';
+            })()}
           </button>
         </div>
       </div>
@@ -472,13 +468,13 @@ export function MorningScreen({ state, send }: { state: GameState; send: (a: Act
       <div className="open-panel">
         <Tag tone="blue">Where will you open?</Tag>
         <p className="open-lead">
-          One part of the station a day. Each draws its own crowd — and a fee, if it has one,
-          out of the tin at closing.
+          Each part of the station draws its own crowd. You will have to find out who they
+          are.
         </p>
         {ZONES.filter((z) => save.zones.includes(z.id)).map((z) => (
           <button
             key={z.id}
-            className={`zone-open${save.lastZone === z.id ? ' zone-open-last' : ''}`}
+            className="zone-open"
             onClick={() => send({ type: 'START', zone: z.id })}
           >
             <div className="zone-open-head">
@@ -498,22 +494,20 @@ export function MorningScreen({ state, send }: { state: GameState; send: (a: Act
                 {z.crowding[0]}–{z.crowding[1]} people a train
               </span>
             </div>
-            {save.lastZone === z.id && (
-              <div className="zone-open-last">You opened here last</div>
-            )}
           </button>
         ))}
         {pendingShop && (
           <button
-            className={`btn ${affordLease ? 'btn-brass' : 'btn-paper'}`}
+            className="btn btn-paper"
             onClick={() => send({ type: 'OVERLAY', overlay: 'lease' })}
           >
-            {pendingShop.keeper} would take the {pendingShop.id === 'priya-bakery' ? 'old ticket hall' : 'parcel office'}
-            {affordLease ? ` — sign the lease for ${pendingShop.lease}` : ` — ${pendingShop.lease} to lease`}
+            {pendingShop.id === 'priya-bakery'
+              ? 'Somebody has asked about the old ticket hall…'
+              : 'Somebody has asked about the parcel office…'}
           </button>
         )}
         <div className="open-foot">
-          <span>Events now and then, and the district watching.</span>
+          {EVENTS.length > 0 && <span>Events sale from time to time.</span>}
         </div>
       </div>
     </div>
@@ -555,6 +549,10 @@ export function EveningScreen({ state, send }: { state: GameState; send: (a: Act
         </div>
 
         <div className="ledger-rows">
+          <div className="ledger-row ledger-total">
+            <span>Takings</span>
+            <span>+{summary.takings}</span>
+          </div>
           {day?.takings.map((t) => (
             <div className="ledger-row ledger-sub" key={t.trade}>
               <span>
@@ -563,37 +561,19 @@ export function EveningScreen({ state, send }: { state: GameState; send: (a: Act
               <span>+{t.amount}</span>
             </div>
           ))}
-          <div className="ledger-row ledger-total">
-            <span>Takings</span>
-            <span>+{summary.takings}</span>
-          </div>
           <div className="ledger-rule" />
-          {/* Only the costs that actually happened: three lines of
-              "−0" every evening taught the player nothing. */}
-          {summary.upkeep > 0 && (
-            <div className="ledger-row">
-              <span>Station upkeep</span>
-              <span>−{summary.upkeep}</span>
-            </div>
-          )}
-          {summary.rent > 0 && (
-            <div className="ledger-row">
-              <span>Shop rent</span>
-              <span>−{summary.rent}</span>
-            </div>
-          )}
-          {summary.fee > 0 && (
-            <div className="ledger-row">
-              <span>Fee for opening here</span>
-              <span>−{summary.fee}</span>
-            </div>
-          )}
-          {summary.upkeep + summary.rent + summary.fee === 0 && (
-            <div className="ledger-row ledger-sub">
-              <span>No costs today</span>
-              <span>−0</span>
-            </div>
-          )}
+          <div className="ledger-row">
+            <span>Station upkeep</span>
+            <span>−{summary.upkeep}</span>
+          </div>
+          <div className="ledger-row">
+            <span>Shop rent</span>
+            <span>−{summary.rent}</span>
+          </div>
+          <div className="ledger-row">
+            <span>Zone fee</span>
+            <span>−{summary.fee}</span>
+          </div>
           <div className="ledger-rule" />
           <div className={`ledger-row ledger-net ${summary.net >= 0 ? 'good' : 'bad'}`}>
             <span>For the day</span>
@@ -611,11 +591,11 @@ export function EveningScreen({ state, send }: { state: GameState; send: (a: Act
         <div className="ledger-stats">
           <div>
             <b>{summary.served}</b>
-            <span>Bought something</span>
+            <span>Served</span>
           </div>
           <div>
             <b>{summary.perfects}</b>
-            <span>“Just the ticket”</span>
+            <span>Just the ticket</span>
           </div>
           <div>
             <b>{summary.enquiries}</b>
