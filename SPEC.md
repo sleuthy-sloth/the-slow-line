@@ -1,7 +1,7 @@
 # The Slow Line — design record
 
 A browser game and PWA in the idiom of *Tiny Bookshop*, about a shut-down rural
-railway halt. You are the new stationmaster at **Hollybush Halt**: you clear the
+railway station. You are the new stationmaster at **Hollybush Station**: you clear the
 platform, get the waiting room open, lease the goods yard, and put two shut shops
 back to work. Fourteen days is the slice.
 
@@ -43,12 +43,12 @@ A passenger's coat is always the colour of their trade.
 - A disappointed passenger raises an enquiry 45% of the time.
 - 18% of arrivals are a named regular, once you have met them.
 - Purse starts at 40. Stock costs 1–5 and sells at 3–8. Decor costs 8–40, with
-  upkeep 0–2 a day. Zone fees 0 / 2 / 3. Shop leases 120 and 160, rent 8 and 11 a
+  upkeep 0–2 a day. Zone fees 0 / 2 / 3. Shop leases 100 and 160, rent 6 and 8 a
   day, with a 10–15% stock discount while leased.
 
 ## The stations three parts
 
-- **Hollybush Halt — Platform** (day 1, free): 4 trains, 2–3 a train.
+- **Hollybush Station — Platform** (day 1, free): 4 trains, 2–3 a train.
 - **The Waiting Room** (unlocked by Agnes, day 1): 3 trains, 2–3 a train, fee 2;
   favours comfort.
 - **The Goods Yard** (unlocked by Tom after your first stamp stamp): 4 trains,
