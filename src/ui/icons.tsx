@@ -167,6 +167,7 @@ export function ScrapTab({
       title={label}
     >
       <span className="scraptab-paper">{icon}</span>
+      <span className="scraptab-label">{label}</span>
       <span className="scraptab-n">{n}</span>
       {badge !== undefined && badge > 0 && <span className="scraptab-badge">{badge}</span>}
     </button>

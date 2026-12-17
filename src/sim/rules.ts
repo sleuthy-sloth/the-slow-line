@@ -83,6 +83,8 @@ export function stockDiscount(save: Save): number {
  */
 export function sellChance(save: Save, day: DayState | null, trade: Trade): number {
   const count = shelfCount(save, trade);
+  // An empty shelf sells nothing; the ribbon must not promise otherwise.
+  if (count === 0) return 0;
   const zone = day ? ZONE_BY_ID[day.zone] : null;
   const weather = day ? WEATHER[day.weather] : null;
   const event = day?.eventId ? EVENT_BY_ID[day.eventId] : null;

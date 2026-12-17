@@ -21,6 +21,7 @@ import { POSTCARDS } from '../sim/content/postcards';
 import { EVENT_BY_ID } from '../sim/content/events';
 import { TRADE_META } from '../sim/content/trades';
 import { wantsAsPhrase } from '../sim/match';
+import { dailyUpkeep, dailyRent } from '../sim/ledger';
 import { Bubble, Paper, Tag } from './Bubble';
 import { STORY_CHAINS } from '../sim/content/requests';
 import { greetingFor, openRequestFor, progressLabel, unreadLetters } from '../sim/requests';
@@ -74,7 +75,9 @@ export function DialogueOverlay({ state, send }: { state: GameState; send: (a: A
           <span className="dialogue-name">{line.who}</span>
         </div>
         <p className="dialogue-line">{line.text}</p>
-        <span className="dialogue-next">▾</span>
+        <span className="dialogue-next">
+          Tap to continue ▾{dlg.lines.length > 1 ? ` · ${dlg.index + 1} of ${dlg.lines.length}` : ''}
+        </span>
       </div>
     </div>
   );
@@ -230,6 +233,12 @@ export function RecommendOverlay({ state, send }: { state: GameState; send: (a: 
           <div className="rec-foot">
             <button
               className="btn btn-paper"
+              onClick={() => send({ type: 'CLOSE_ENQUIRY' })}
+            >
+              Not now
+            </button>
+            <button
+              className="btn btn-paper"
               onClick={() => {
                 send({ type: 'CLOSE_ENQUIRY' });
                 send({ type: 'LEAVE', passengerId: p.id });
@@ -361,6 +370,9 @@ export function StoreOverlay({ state, send }: { state: GameState; send: (a: Acti
 
           <Paper className="store-col">
             <h3>In the cupboard</h3>
+            <p className="store-none">
+              Only shelved stock sells. The cupboard is just where taken-down stock waits.
+            </p>
             {cupboard.length === 0 && <p className="store-none">The cupboard is bare.</p>}
             {cupboard.map(([id, qty]) => (
               <div className="store-line" key={id}>
@@ -428,12 +440,12 @@ export function StoreOverlay({ state, send }: { state: GameState; send: (a: Acti
 
         <div className="store-foot">
           <div>
-            <b>Purse</b> {save.purse}
+            <b>In the tin</b> {save.purse}
           </div>
           <div>
-            <b>Upkeep</b> {day ? day.upkeep : 0}/day
+            <b>Upkeep</b> {dailyUpkeep(save)}/day at close-up
           </div>
-          <CloseBar send={send} label="Back to the platform" />
+          <CloseBar send={send} label="Back" />
         </div>
       </div>
     </div>
@@ -446,6 +458,18 @@ export function WorkshopOverlay({ state, send }: { state: GameState; send: (a: A
   const save = state.save;
   const owned = save.decor;
   const available = DECOR.filter((d) => !owned.includes(d.id));
+  // Restores a regular has asked for in a letter, so the day-2 bench
+  // does not sit anonymous in a list of twenty.
+  const askedFor = new Set(
+    STORY_CHAINS.flatMap((chain) =>
+      chain.requests
+        .filter(
+          (r) =>
+            save.requests[r.id]?.status === 'open' && r.condition.kind === 'restore'
+        )
+        .map((r) => (r.condition as { decorId: string }).decorId)
+    )
+  );
 
   return (
     <div className="overlay overlay-workshop">
@@ -454,6 +478,11 @@ export function WorkshopOverlay({ state, send }: { state: GameState; send: (a: A
           <h2>The workshop</h2>
           <Tag tone="gold">Restoration</Tag>
         </div>
+        <p className="sheet-lead">
+          Restores are for good. “+8% comfort” means comfort passengers find something
+          8 points oftener; upkeep, where shown, comes out of the tin each night.
+          Nothing here is urgent — buy when the tin can spare it.
+        </p>
         <div className="workshop-grid">
           {available.length === 0 && (
             <p className="store-none">Everything in the parish has been brought back.</p>
@@ -463,7 +492,10 @@ export function WorkshopOverlay({ state, send }: { state: GameState; send: (a: A
               d.season && d.season !== calendarFor(save.day).season;
             return (
             <Paper key={d.id} className={`workshop-card${outOfSeason ? ' locked' : ''}`}>
-              <div className="workshop-card-head">{d.name}</div>
+              <div className="workshop-card-head">
+                {d.name}
+                {askedFor.has(d.id) && <span className="lease-keeper">asked for in a letter</span>}
+              </div>
               <p className="workshop-blurb">{d.blurb}</p>
               <div className="workshop-effect">{d.effect}</div>
               <div className="workshop-buy">
@@ -480,13 +512,19 @@ export function WorkshopOverlay({ state, send }: { state: GameState; send: (a: A
                     : 'Bring it back'}
                 </button>
               </div>
+              {!outOfSeason && save.purse < d.cost && (
+                <p className="workshop-short">{d.cost - save.purse} short in the tin</p>
+              )}
             </Paper>
             );
           })}
         </div>
         <div className="store-foot">
           <div>
-            <b>Upkeep</b> {state.save.saves?.upkeep ?? 0}/day
+            <b>In the tin</b> {save.purse}
+          </div>
+          <div>
+            <b>Upkeep</b> {dailyUpkeep(save)}/day at close-up
           </div>
           <CloseBar send={send} />
         </div>
@@ -514,6 +552,12 @@ export function LeaseOverlay({ state, send }: { state: GameState; send: (a: Acti
           </h2>
           <Tag tone="gold">Shop leases</Tag>
         </div>
+        <p className="sheet-lead">
+          A lease is for good, and there is no deadline — sign when the tin can spare
+          it. The keeper moves in behind the counter, their trade sells oftener,
+          classified stock gets cheaper, and they set a small daily order that pays a
+          bonus into the tin. Rent comes out every night at close-up.
+        </p>
         <div className="workshop-grid">
           {offers.length === 0 && (
             <p className="store-none">Nobody has asked about a shop yet.</p>
@@ -528,7 +572,9 @@ export function LeaseOverlay({ state, send }: { state: GameState; send: (a: Acti
                 </div>
                 <p className="workshop-blurb">{s.blurb}</p>
                 <div className="workshop-effect">
-                  +{Math.round(s.bonus * 100)}% {TRADE_META[s.trade].label.toLowerCase()} · {Math.round(s.stockDiscount * 100)}% off stock · rent {s.rent}/day
+                  {TRADE_META[s.trade].label} sells {Math.round(s.bonus * 100)} points
+                  oftener · {Math.round(s.stockDiscount * 100)}% off classified stock ·
+                  rent {s.rent} a night
                 </div>
                 {leased ? (
                   <div className="workshop-buy">
@@ -548,11 +594,22 @@ export function LeaseOverlay({ state, send }: { state: GameState; send: (a: Acti
                     </button>
                   </div>
                 )}
+                {!leased && save.purse < s.lease && (
+                  <p className="workshop-short">
+                    {s.lease - save.purse} short — {save.purse} in the tin. It will keep.
+                  </p>
+                )}
               </Paper>
             );
           })}
         </div>
         <div className="store-foot">
+          <div>
+            <b>In the tin</b> {save.purse}
+          </div>
+          <div>
+            <b>Shop rent</b> {dailyRent(save)}/night
+          </div>
           <CloseBar send={send} />
         </div>
       </div>
@@ -722,7 +779,7 @@ export function BookOverlay({ state, send }: { state: GameState; send: (a: Actio
                       <p className="letter-body">“{askLine(k, order)}”</p>
                       <div className="workshop-effect">
                         {orderLabel(order)}
-                        {order.done ? '' : ` Serving it earns ${order.bonus} from the tin; missing it costs nothing.`}
+                        {order.done ? '' : ` Serving it pays ${order.bonus} into the tin; missing it costs nothing.`}
                       </div>
                     </div>
                   </div>
@@ -764,7 +821,7 @@ export function BookOverlay({ state, send }: { state: GameState; send: (a: Actio
             {Object.keys(save.requests).length === 0 && (
               <p className="store-none">
                 No letters yet. The regulars write when they have something to ask — and
-                they will.
+                they will. Answer in your own time; there is no deadline and no penalty.
               </p>
             )}
           </div>
@@ -830,6 +887,11 @@ export function BookOverlay({ state, send }: { state: GameState; send: (a: Actio
         )}
 
         {tab === 'stamps' && (
+          <>
+          <p className="sheet-lead">
+            Stamps mark things the station has done. Each one changes something in the
+            village overnight — the Notice reports it in the morning.
+          </p>
           <div className="journal-grid">
             {STAMPS.map((s) => {
               const got = save.stamps.includes(s.id);
@@ -839,7 +901,7 @@ export function BookOverlay({ state, send }: { state: GameState; send: (a: Actio
                     <StampPlate name={s.station} size={56} />
                     <div>
                       <div className="workshop-card-head">{got ? s.name : '— — —'}</div>
-                      <p className="workshop-blurb">{got ? s.blurb : 'Still to come.'}</p>
+                      <p className="workshop-blurb">{got ? s.blurb : s.hint}</p>
                       {got && save.villageRevealed.includes(s.id) && (
                         <p className="letter-change">{s.villageChange}</p>
                       )}
@@ -849,6 +911,7 @@ export function BookOverlay({ state, send }: { state: GameState; send: (a: Actio
               );
             })}
           </div>
+          </>
         )}
 
         {tab === 'postcards' && (
@@ -954,7 +1017,7 @@ export function BookOverlay({ state, send }: { state: GameState; send: (a: Actio
 
         <div className="store-foot">
           <div>
-            <b>Purse</b> {save.purse}
+            <b>In the tin</b> {save.purse}
           </div>
           <div>
             <b>Regulars</b> {save.met.length}/{CHARACTERS.length}

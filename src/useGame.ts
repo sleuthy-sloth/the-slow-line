@@ -21,8 +21,10 @@ export function useGame() {
   const departTimer = useRef<number | null>(null);
 
   useEffect(() => {
+    // A first visit that never leaves the title is not a saved station.
+    if (!initial.hadSave && state.phase === 'title') return;
     saveGame(state.save);
-  }, [state.save]);
+  }, [state.save, state.phase, initial.hadSave]);
 
   // Ambience scene: where are we, what's the weather, is the stove lit?
   useEffect(() => {
@@ -85,7 +87,7 @@ export function useGame() {
     }
     // A recommendation verdict moved the notice.
     if (now.notice && now.notice !== before.notice && before.enquiryFor && !now.enquiryFor) {
-      if (now.notice.includes('(+ inspiration)')) {
+      if (now.notice.includes('the glimmer lifts')) {
         sound.perfect();
         sound.coin();
       } else if (now.save.purse > before.save.purse) {

@@ -514,9 +514,12 @@ export function ZoneScreen({
                 <span className="ribbon-chance">
                   {Math.round(chance * 100)}% find
                 </span>
-                <span className={`ribbon-delta ${delta >= 0 ? 'up' : 'down'}`}>
+                <span
+                  className={`ribbon-delta ${delta >= 0 ? 'up' : 'down'}`}
+                  title="Lift from the station itself — restores, weather, word of mouth"
+                >
                   {delta >= 0 ? '+' : ''}
-                  {delta}
+                  {delta} lift
                 </span>
               </div>
             );
@@ -551,10 +554,10 @@ export function ZoneScreen({
           {!done && (
             <div className="hint">
               {active.length > 0
-                ? 'Tap a bubble to help, or a passenger to let them browse.'
+                ? 'Tap a bubble: dots to let them browse, words to recommend something.'
                 : day.trainIndex === day.busTrainIndex
-                  ? 'The platform is empty. Call the replacement bus when you are ready.'
-                  : 'The platform is empty. Call the next train when you are ready.'}
+                  ? 'Nobody waiting. Call the replacement bus when you are ready.'
+                  : `Nobody waiting in the ${zone.id === 'waiting-room' ? 'waiting room' : zone.id === 'goods-yard' ? 'goods yard' : 'platform'}. Call the next train when you are ready.`}
             </div>
           )}
         </div>

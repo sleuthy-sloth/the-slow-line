@@ -136,10 +136,19 @@ function checkBeats(state: GameState): GameState {
 
   const first = due[0];
   const npcName = first.lines[0]?.who ?? 'Hollybush';
+  const newPostcard = due.some((b) => b.postcard && !state.save.postcards.includes(b.postcard));
+  const newStamp = due.some((b) => b.stamp && !state.save.stamps.includes(b.stamp));
 
   return {
     ...state,
     save,
+    notice:
+      state.notice ??
+      (newPostcard
+        ? 'A postcard is kept in the journal.'
+        : newStamp
+          ? 'A new stamp is in the journal.'
+          : null),
     dialogue: { lines: first.lines, index: 0, beatId: first.id, npcName },
   };
 }
@@ -227,7 +236,7 @@ function withOrderSale(state: GameState, trade: Trade): GameState {
   if (events.length === 0) return { ...state, save };
   const e = events[0];
   const name = CHARACTER_BY_ID[e.keeper.characterId]?.name.split(' ')[0] ?? 'The keeper';
-  const line = `${name}: \u201c${thanksLine(save, e.keeper, day)}\u201d (+${e.order.bonus} from the tin)`;
+  const line = `${name}: \u201c${thanksLine(save, e.keeper, day)}\u201d (+${e.order.bonus} into the tin)`;
   return {
     ...state,
     save,
@@ -244,9 +253,31 @@ export function reducer(state: GameState, action: Action): GameState {
     }
 
     case 'CONTINUE': {
+      const closedDay = state.save.saves?.closed ? state.save.saves : null;
+      const ledger = state.save.lastLedger;
       return {
         ...state,
-        phase: state.save.saves ? 'zone' : state.save.ending ? 'finale' : 'morning',
+        summary:
+          closedDay && ledger
+            ? {
+                day: ledger.day,
+                takings: ledger.takings,
+                upkeep: ledger.upkeep,
+                fee: ledger.fee,
+                rent: ledger.rent,
+                net: ledger.net,
+                served: closedDay.passengers.filter((p) => p.purchases > 0).length,
+                enquiries: closedDay.enquiriesRaised ?? 0,
+                perfects: closedDay.perfects ?? 0,
+              }
+            : state.summary,
+        phase: state.save.saves
+          ? state.save.saves.closed
+            ? 'evening'
+            : 'zone'
+          : state.save.ending
+            ? 'finale'
+            : 'morning',
         notice: null,
       };
     }
@@ -421,6 +452,7 @@ export function reducer(state: GameState, action: Action): GameState {
 
         return withZoneStamp(withOrderSale(withSettled({
           ...state,
+          notice: `Sold ${result.itemName ?? 'something'} for ${result.price}.`,
           save: noteSold(
             {
               ...save,
@@ -478,7 +510,14 @@ export function reducer(state: GameState, action: Action): GameState {
       }
 
       passengers[idx] = { ...passengers[idx], state: 'leaving' };
-      return { ...state, save: { ...save, saves: { ...day, passengers } } };
+      return {
+        ...state,
+        save: { ...save, saves: { ...day, passengers } },
+        notice:
+          shelf.length === 0
+            ? `Nothing shelved in that colour — they leave empty-handed, but not cross.`
+            : 'Nothing caught their eye this time. Nobody leaves cross.',
+      };
     }
 
     case 'OPEN_ENQUIRY':
@@ -551,6 +590,7 @@ export function reducer(state: GameState, action: Action): GameState {
           glimmer,
           takings,
           recommendationsMade: (day.recommendationsMade ?? 0) + 1,
+          perfects: (day.perfects ?? 0) + (verdict.verdict === 'perfect' ? 1 : 0),
         },
       };
 
@@ -561,8 +601,10 @@ export function reducer(state: GameState, action: Action): GameState {
           enquiryFor: null,
           notice:
             verdict.verdict === 'perfect'
-              ? `${verdict.reply} (+ inspiration)`
-              : verdict.reply,
+              ? `${verdict.reply} (Sold for ${item.sell}; the glimmer lifts that shelf today.)`
+              : sold
+                ? `${verdict.reply} (Sold for ${item.sell}.)`
+                : verdict.reply,
         },
         true
       );
@@ -655,8 +697,8 @@ export function reducer(state: GameState, action: Action): GameState {
         rent,
         net,
         served: day.passengers.filter((p) => p.purchases > 0).length,
-        enquiries: day.passengers.filter((p) => p.enquiry).length,
-        perfects: Object.values(day.glimmer).filter((g) => g >= GLIMMER_PERFECT).length,
+        enquiries: day.enquiriesRaised ?? 0,
+        perfects: day.perfects ?? 0,
       };
 
       const nextSave: Save = {
@@ -673,7 +715,7 @@ export function reducer(state: GameState, action: Action): GameState {
         },
       };
 
-      return withSettled({ ...state, save: nextSave, summary, phase: 'evening' });
+      return withSettled({ ...state, save: nextSave, summary, phase: 'evening', notice: null });
     }
 
     case 'NEXT_DAY': {
@@ -692,6 +734,7 @@ export function reducer(state: GameState, action: Action): GameState {
         },
         phase: 'morning',
         summary: null,
+        notice: null,
       });
 
       // Lending-shelf returns come back with the morning (roadmap

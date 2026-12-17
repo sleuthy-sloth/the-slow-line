@@ -11,9 +11,12 @@ import { STAMPS, STAMP_BY_ID, pendingVillageNews } from '../sim/content/stamps';
 import { POSTCARDS } from '../sim/content/postcards';
 import { CHARACTERS } from '../sim/content/characters';
 import { STOCK, STOCK_BY_ID } from '../sim/content/stock';
-import { EVENTS, EVENT_BY_ID, guaranteedEventForDay } from '../sim/content/events';
+import { EVENT_BY_ID, guaranteedEventForDay } from '../sim/content/events';
 import { createDay } from '../sim/day';
 import { listingsForDay } from '../sim/classifieds';
+import { shelfCount, stockDiscount } from '../sim/rules';
+import { TRADE_META } from '../sim/content/trades';
+import type { Trade } from '../sim/types';
 import { WEATHER } from '../sim/content/weather';
 import { SHOPS } from '../sim/content/shops';
 import { DECOR } from '../sim/content/decor';
@@ -86,6 +89,17 @@ export function TitleScreen({
                       {save.stamps.length > 0
                         ? ` · ${save.stamps.length} stamp${save.stamps.length === 1 ? '' : 's'}`
                         : ''}
+                      {' · '}
+                      {save.ending
+                        ? 'the verdict is waiting'
+                        : save.saves
+                          ? save.saves.closed
+                            ? 'evening ledger waiting'
+                            : `mid-day, ${save.saves.trainIndex} of ${save.saves.trains} trains in`
+                          : 'morning Notice waiting'}
+                      {unreadLetters(save) > 0
+                        ? ` · ${unreadLetters(save)} letter${unreadLetters(save) === 1 ? '' : 's'} unread`
+                        : ''}
                     </span>
                   </button>
                 )}
@@ -116,7 +130,7 @@ export function TitleScreen({
                     newGame();
                   }}
                 >
-                  I know the ropes — straight to the platform
+                  I know the ropes — straight to the Notice
                 </button>
               )}
             </>
@@ -150,9 +164,23 @@ export function TitleScreen({
                 refreshment, terracotta comfort, blue souvenirs.
               </p>
               <p>
-                <b>Kindness is the whole business.</b> Tap an enquiry bubble and recommend
-                what answers them. There are no wrong answers, only better ones, and
-                nobody leaves cross. Evenings, you count the tin.
+                <b>Kindness is the whole business.</b> Tap a bubble and they browse; if
+                words appear, they are asking for help choosing — recommend what answers
+                them. There are no wrong answers, only better ones, and nobody leaves
+                cross. Passengers wait a good while, then drift off if left; a fading
+                bubble is about to go. Evenings, you count the tin.
+              </p>
+              <p>
+                <b>The tin.</b> Stock, restores and leases come out of it when you buy;
+                zone fees, upkeep and shop rent come out at close-up. An empty tin is a
+                worry, not an ending — nobody closes the station for it, and the shelves
+                you already have keep selling.
+              </p>
+              <p>
+                <b>The journal</b> keeps letters from the regulars (small asks, answered
+                in your own time), station stamps for things the station has done, and
+                postcards. <b>The workshop</b> brings pieces of the station back for
+                good; each one makes its trade likelier to sell.
               </p>
               <p>
                 Fourteen days to prove the station deserves its trains. Then the year
@@ -235,6 +263,10 @@ export function MorningScreen({ state, send }: { state: GameState; send: (a: Act
   const tomorrowEventId = guaranteedEventForDay(save.seed, day + 1);
   const tomorrowEvent = tomorrowEventId ? EVENT_BY_ID[tomorrowEventId] : null;
   const listings = listingsForDay(save.seed, day);
+  const [boughtIds, setBoughtIds] = useState<string[]>([]);
+  const discount = stockDiscount(save);
+  const priceFor = (price: number) =>
+    discount > 0 ? Math.max(1, Math.round(price * (1 - discount))) : price;
   const decorOffer = decorListingForDay(save.seed, day, save.decor);
   const pendingShop = SHOPS.find(
     (s) => save.shops[s.id] !== undefined && !save.shops[s.id] && day >= s.unlockDay
@@ -368,9 +400,27 @@ export function MorningScreen({ state, send }: { state: GameState; send: (a: Act
 
         <div className="classifieds">
           <h3 className="classifieds-title">Classifieds</h3>
+          <p className="shelf-strip" aria-label="What is on your shelves now">
+            <span>On your shelves now:</span>
+            {(['reading', 'refreshment', 'comfort', 'souvenir'] as Trade[]).map((t) => (
+              <span key={t} className={shelfCount(save, t) === 0 ? 'shelf-empty' : ''}>
+                <i style={{ background: TRADE_META[t].colour }} />
+                {TRADE_META[t].label} {shelfCount(save, t)}
+                {shelfCount(save, t) === 0 ? ' — empty' : ''}
+              </span>
+            ))}
+          </p>
+          {discount > 0 && (
+            <p className="np-small">
+              Keeper’s discount: {Math.round(discount * 100)}% off classified stock,
+              already taken off the prices below.
+            </p>
+          )}
           <div className="listing-row">
             {listings.map((l) => {
               const item = STOCK_BY_ID[l.itemId];
+              const price = priceFor(l.price);
+              const shelved = save.shelves[l.itemId] ?? 0;
               return (
                 <div className="listing" key={l.itemId}>
                   <div
@@ -385,24 +435,35 @@ export function MorningScreen({ state, send }: { state: GameState; send: (a: Act
                     <div className="listing-meta">
                       {item.maker} · {item.year}
                     </div>
+                    <div className="listing-meta listing-value">
+                      Sells for {item.sell} each · {shelved} shelved
+                    </div>
                     <div className="listing-buy">
                       <span className="listing-qty">{l.qty} for</span>
-                      <span className="listing-price">{l.price}</span>
+                      <span className="listing-price">
+                        {price < l.price && <s>{l.price}</s>} {price}
+                      </span>
                       <button
                         className="btn btn-brass btn-sm"
-                        disabled={save.purse < l.price}
-                        onClick={() =>
+                        disabled={save.purse < price}
+                        onClick={() => {
                           send({
                             type: 'BUY_BOX',
                             itemId: l.itemId,
                             qty: l.qty,
-                            price: l.price,
-                          })
-                        }
+                            price,
+                          });
+                          setBoughtIds((ids) => [...ids, l.itemId]);
+                        }}
                       >
-                        Buy
+                        {boughtIds.includes(l.itemId) ? 'Buy another' : 'Buy'}
                       </button>
                     </div>
+                    {save.purse < price && (
+                      <span className="listing-tag">
+                        {price - save.purse} short in the tin
+                      </span>
+                    )}
                     {l.discounted && <span className="listing-tag">This week only</span>}
                   </div>
                 </div>
@@ -429,6 +490,11 @@ export function MorningScreen({ state, send }: { state: GameState; send: (a: Act
                     Buy
                   </button>
                 </div>
+                {save.purse < decorOffer.cost && (
+                  <span className="listing-tag">
+                    {decorOffer.cost - save.purse} short in the tin
+                  </span>
+                )}
               </div>
             </div>
           )}
@@ -450,8 +516,8 @@ export function MorningScreen({ state, send }: { state: GameState; send: (a: Act
       <div className="open-panel">
         <Tag tone="blue">Where will you open?</Tag>
         <p className="open-lead">
-          Each part of the station draws its own crowd. You will have to find out who they
-          are.
+          Each part of the station draws its own crowd — match it to what your shelves
+          hold. The fee comes out of the tin at close-up.
         </p>
         {ZONES.filter((z) => save.zones.includes(z.id)).map((z) => (
           <button
@@ -464,6 +530,19 @@ export function MorningScreen({ state, send }: { state: GameState; send: (a: Act
               <span className="zone-open-fee">{z.fee > 0 ? `Fee ${z.fee}` : 'No fee'}</span>
             </div>
             <p className="zone-open-blurb">{z.blurb}</p>
+            <p className="zone-open-crowd">
+              {z.id === 'platform'
+                ? 'Everyone passes; reading coats a little keener.'
+                : z.id === 'waiting-room'
+                  ? 'A comfort crowd round the stove — terracotta coats.'
+                  : 'A souvenir crowd by the crates — blue coats, bigger trains.'}
+              {z.id === 'waiting-room' && shelfCount(save, 'comfort') === 0
+                ? ' No comfort shelved, mind — they will mostly browse past.'
+                : ''}
+              {z.id === 'goods-yard' && shelfCount(save, 'souvenir') === 0
+                ? ' No souvenirs shelved, mind — they will mostly browse past.'
+                : ''}
+            </p>
             <div className="zone-open-foot">
               <span>
                 {z.trains} trains today
@@ -489,9 +568,10 @@ export function MorningScreen({ state, send }: { state: GameState; send: (a: Act
           </button>
         )}
         <div className="open-foot">
-          {EVENTS.length > 0 && <span>Events sale from time to time.</span>}
+          <span>Fees, upkeep and rent come out at close-up, not now.</span>
         </div>
       </div>
+      {state.notice && !state.dialogue && <div className="toast toast-morning">{state.notice}</div>}
     </div>
   );
 }
@@ -544,18 +624,30 @@ export function EveningScreen({ state, send }: { state: GameState; send: (a: Act
             </div>
           ))}
           <div className="ledger-rule" />
-          <div className="ledger-row">
-            <span>Station upkeep</span>
-            <span>−{summary.upkeep}</span>
-          </div>
-          <div className="ledger-row">
-            <span>Shop rent</span>
-            <span>−{summary.rent}</span>
-          </div>
-          <div className="ledger-row">
-            <span>Zone fee</span>
-            <span>−{summary.fee}</span>
-          </div>
+          {summary.upkeep > 0 && (
+            <div className="ledger-row">
+              <span>Station upkeep</span>
+              <span>−{summary.upkeep}</span>
+            </div>
+          )}
+          {summary.rent > 0 && (
+            <div className="ledger-row">
+              <span>Shop rent</span>
+              <span>−{summary.rent}</span>
+            </div>
+          )}
+          {summary.fee > 0 && (
+            <div className="ledger-row">
+              <span>Zone fee</span>
+              <span>−{summary.fee}</span>
+            </div>
+          )}
+          {summary.upkeep === 0 && summary.rent === 0 && summary.fee === 0 && (
+            <div className="ledger-row">
+              <span>Fees, upkeep, rent</span>
+              <span>none today</span>
+            </div>
+          )}
           <div className="ledger-rule" />
           <div className={`ledger-row ledger-net ${summary.net >= 0 ? 'good' : 'bad'}`}>
             <span>For the day</span>
@@ -585,6 +677,16 @@ export function EveningScreen({ state, send }: { state: GameState; send: (a: Act
           </div>
         </div>
 
+        <p className="ledger-note">
+          Stock and restores bought this morning already came out of the tin; takings
+          went in as they sold.
+          {summary.takings === 0
+            ? ' A quiet day — fuller shelves in the colours that came through will help tomorrow.'
+            : ''}
+          {save.purse < 0
+            ? ' The tin is overdrawn; nobody closes you for it. Sell tomorrow and climb back.'
+            : ''}
+        </p>
         <div className="ledger-actions">
           <button className="btn btn-green btn-big" onClick={() => send({ type: 'NEXT_DAY' })}>
             Tomorrow morning

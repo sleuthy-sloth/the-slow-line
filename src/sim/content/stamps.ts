@@ -2,6 +2,8 @@ export interface StampMeta {
   id: string;
   name: string;
   blurb: string;
+  /** How it is earned, shown while it is still locked. */
+  hint: string;
   /** Short line stamped under the plate. */
   station: string;
   /**
@@ -28,6 +30,7 @@ export const STAMPS: StampMeta[] = [
     name: 'First Train In',
     station: 'PLATFORM 1',
     blurb: 'You opened the doors and somebody actually came in.',
+    hint: 'Call your first train in.',
     villageChange: 'A lamp lit in the Hart cottage front room, first time in a year.',
     villageLine:
       'Mrs Hart has lit her front-room lamp again. She says a lit station deserves a lit lane.',
@@ -37,6 +40,7 @@ export const STAMPS: StampMeta[] = [
     name: 'Under Cover',
     station: 'CANOPY',
     blurb: 'The roof no longer argues with the weather.',
+    hint: 'Bring back most of the visible station — bench, baskets, clock, nameboard, board, bunting, signal.',
     villageChange: 'Sweet peas and hollyhocks behind the hedge, all along the lane.',
     villageLine:
       'Flowers have appeared behind the hedge the whole length of the lane. The WI denies everything.',
@@ -46,6 +50,7 @@ export const STAMPS: StampMeta[] = [
     name: 'The Waiting Room',
     station: 'WAITING ROOM',
     blurb: 'Opened the waiting room and traded from it, stove and all.',
+    hint: 'Open the waiting room and trade from it.',
     villageChange: 'Curtains washed and rehung in half the cottages on the lane.',
     villageLine:
       'Half the lane has washed its curtains. Nobody will say why. Everybody knows why.',
@@ -55,6 +60,7 @@ export const STAMPS: StampMeta[] = [
     name: 'A Tenant At Last',
     station: 'TICKET HALL',
     blurb: 'Somebody else put a sign up, under your roof.',
+    hint: 'Sign a shop lease and let a keeper move in.',
     villageChange: 'Cottage windows lit at dusk and chimneys smoking by six.',
     villageLine:
       'Three chimneys were smoking before six this morning. The village is keeping station hours now.',
@@ -64,6 +70,7 @@ export const STAMPS: StampMeta[] = [
     name: 'Goods In',
     station: 'GOODS YARD',
     blurb: 'First sale out of the goods yard, paperwork be damned.',
+    hint: 'Make a first sale out of the goods yard.',
     villageChange: 'The lane fence mended and the gate rehung; it clicks shut now.',
     villageLine:
       'Tom mended the lane fence on his way home and rehung the gate. It swings shut with a click, like it means it.',
@@ -73,6 +80,7 @@ export const STAMPS: StampMeta[] = [
     name: 'Fête Day',
     station: 'THE VILLAGE FÊTE',
     blurb: 'Stalls on the platform and the brass band by the bench. Half the parish came through.',
+    hint: 'Trade through fête day on the platform.',
     villageChange: 'Fête bunting left up on the cottages; the gardens competing.',
     villageLine:
       'Nobody has taken the fête bunting down, and the gardens have decided to compete. The lane is showing off.',
@@ -82,6 +90,7 @@ export const STAMPS: StampMeta[] = [
     name: 'The Last Train',
     station: 'HOLLYBUSH STATION',
     blurb: 'Fourteen days of trains, and the district kept its word. The line is yours.',
+    hint: 'See the fourteen days through.',
     villageChange: 'The whole lane lit, gardens blooming, fences mended, chimneys smoking.',
     villageLine:
       'Every window on the lane is lit tonight. Hollybush is a place trains stop again.',
@@ -91,6 +100,7 @@ export const STAMPS: StampMeta[] = [
     name: 'Midsummer',
     station: 'MIDSUMMER FÊTE',
     blurb: 'The longest day, and the platform full until the light gave up.',
+    hint: 'Trade through the summer fête.',
     villageChange: 'Parasols and deckchairs appearing in cottage gardens.',
     villageLine: 'Deckchairs have appeared in three cottage gardens. Summer is official.',
     seasonal: true,
@@ -100,6 +110,7 @@ export const STAMPS: StampMeta[] = [
     name: 'Harvest Home',
     station: 'HARVEST FÊTE',
     blurb: 'Marrow judging on the platform. The winner was disputed, as is traditional.',
+    hint: 'Trade through the harvest fête.',
     villageChange: 'Jam and chutney changing hands along the lane.',
     villageLine: 'Every cottage on the lane is giving away jam. Nobody is refusing.',
     seasonal: true,
@@ -109,6 +120,7 @@ export const STAMPS: StampMeta[] = [
     name: 'The Winter Fair',
     station: 'WINTER FAIR',
     blurb: 'Lanterns, carols by the bench, and the stove doing double duty.',
+    hint: 'Trade through the winter fair.',
     villageChange: 'Wreaths on every door on the lane.',
     villageLine: 'There is a wreath on every door on the lane, and two on the signal box.',
     seasonal: true,
@@ -118,6 +130,7 @@ export const STAMPS: StampMeta[] = [
     name: 'First Snow',
     station: 'SNOW ON THE LINE',
     blurb: 'You kept the station open through the first proper snow.',
+    hint: 'Keep the station open through the first snow.',
     villageChange: 'A snowman by the lane gate, wearing a stationmaster cap.',
     villageLine: 'There is a snowman by the lane gate wearing a cap very like yours. Nobody admits anything.',
     seasonal: true,

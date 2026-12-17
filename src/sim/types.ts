@@ -168,6 +168,8 @@ export interface DayState {
   enquiriesRaised?: number;
   /** Recommendations/lends answered today. */
   recommendationsMade?: number;
+  /** Perfect matches today, for the ledger. */
+  perfects?: number;
   bellRung: number;
   closed: boolean;
   takings: { trade: Trade; amount: number; count: number }[];

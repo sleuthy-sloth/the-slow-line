@@ -23,7 +23,7 @@ describe('sell chance', () => {
     const stocked: Save = { ...save, shelves: { 'beacon-magazine': 12 } };
     const full = sellChance(stocked, { ...day, weather: 'overcast', eventId: undefined }, 'reading');
 
-    expect(empty).toBeCloseTo(RULES.baseChance, 5);
+    expect(empty).toBe(0); // an empty shelf finds nothing
     expect(full).toBeGreaterThan(empty);
     expect(full).toBeLessThanOrEqual(RULES.maxChance);
   });
