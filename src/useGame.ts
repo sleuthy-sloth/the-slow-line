@@ -48,6 +48,13 @@ export function useGame() {
     if (doneNow > doneBefore) {
       sound.stamp();
     }
+    // A keeper's daily order served: the shop bell and coins from the tin.
+    const ordersDone = (s: GameState) =>
+      Object.values(s.save.orders ?? {}).filter((o) => o.done).length;
+    if (ordersDone(now) > ordersDone(before)) {
+      sound.shopBell();
+      sound.coin();
+    }
     // New stamps and postcards.
     if (now.save.stamps.length > before.save.stamps.length) {
       sound.stamp();

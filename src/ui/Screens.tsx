@@ -1,5 +1,7 @@
 import type { Action, GameState } from '../sim/reducer';
 import { unreadLetters } from '../sim/requests';
+import { KEEPERS } from '../sim/content/keepers';
+import { missedYesterday, orderFor, orderLabel } from '../sim/orders';
 import { RULES } from '../sim/rules';
 import { ZONES } from '../sim/content/zones';
 import { STAMPS, STAMP_BY_ID, pendingVillageNews } from '../sim/content/stamps';
@@ -169,6 +171,21 @@ export function MorningScreen({ state, send }: { state: GameState; send: (a: Act
                   : 'engineering work past the viaduct; one train will be a red bus instead. Its passengers will want comfort and reading.'}
               </p>
             )}
+            {missedYesterday(save, day).map(({ keeper, line }) => (
+              <p key={keeper.shopId} className="np-small">
+                <b>{keeper.characterId === 'priya' ? 'Priya' : 'Bert'}:</b> “{line}”
+              </p>
+            ))}
+            {KEEPERS.filter((k) => save.shops[k.shopId]).map((k) => {
+              const order = orderFor(save, k.shopId, day);
+              if (!order) return null;
+              return (
+                <p key={k.shopId} className="np-small">
+                  <b>{k.characterId === 'priya' ? 'Priya' : 'Bert'}’s order:</b>{' '}
+                  {orderLabel(order)}
+                </p>
+              );
+            })}
             {pendingVillageNews(save).map((stamp) => (
               <p key={stamp.id} className="np-village-news">
                 <b>Overnight in the village:</b> {stamp.villageLine}

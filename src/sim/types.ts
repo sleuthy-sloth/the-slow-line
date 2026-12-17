@@ -173,6 +173,17 @@ export interface RequestState {
   read: boolean;
 }
 
+/** A shopkeeper's daily order (roadmap #4): sell `count` of a trade today. */
+export interface KeeperOrder {
+  day: number;
+  trade: Trade;
+  count: number;
+  progress: number;
+  done: boolean;
+  /** Coins from the keeper's tin on completion. */
+  bonus: number;
+}
+
 export interface Save {
   version: number;
   createdAt: number;
@@ -202,6 +213,8 @@ export interface Save {
    * village news.
    */
   villageRevealed: string[];
+  /** Today's keeper orders, keyed by shop id (roadmap #4). */
+  orders: Record<string, KeeperOrder>;
   saves: DayState | null;
   muted: boolean;
   tutorialDone: boolean;

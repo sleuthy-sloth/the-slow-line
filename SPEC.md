@@ -104,6 +104,22 @@ them. Bert introduces himself on the morning of day 8, when his bookstall
 lease unlocks, having walked past the parcel office for a week working up
 to it.
 
+## Keepers behind their counters
+
+Once a lease is signed, the keeper lives in their zone's painting: Priya
+behind the waiting-room counter with a tray of honey buns, Bert at the
+bookstall with a stack of books, each clipped at the counter line so the
+painted counter occludes them. They greet you when you come in; tapping
+them cycles lines, including the day's order. Each leased keeper sets
+one **daily order** each morning — sell 3–5 of a trade (mostly their
+own, scaled to the stage of the run) anywhere in the station before
+close. Serving it pays a coin per sale asked for from the keeper's tin,
+with the shop bell and a line of thanks; missing it costs nothing, no
+streaks, and the keeper has a kind word about it in the next morning's
+Notice. The order shows as a chip in the zone, pinned above the journal
+letters, and in the Notice. The shop-open glow deepens: bun-display
+warmth on Priya's counter, Bert's lamp lit over the shelves.
+
 ## The end
 
 After the last train on day 14, the ending card shows your purse, stamps,
@@ -131,5 +147,5 @@ parish council) still roll on their days.
 
 ## Not in this slice (next)
 
-See `ROADMAP.md` for the tickets that come next: a full year of seasons,
-keepers behind the shop counters, and the lending shelf.
+See `ROADMAP.md` for the tickets that come next: a full year of seasons
+and the lending shelf.

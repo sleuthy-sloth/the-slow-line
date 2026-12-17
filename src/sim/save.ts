@@ -6,7 +6,7 @@ import { dailyUpkeep, dailyRent } from './ledger';
 import { DECOR_BY_ID } from './content/decor';
 import { SHOP_BY_ID } from './content/shops';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 const KEY = 'the-slow-line/save/v1';
 
 export function newGame(seed = Date.now()): Save {
@@ -29,6 +29,7 @@ export function newGame(seed = Date.now()): Save {
     requests: {},
     villageChanges: [],
     villageRevealed: [],
+    orders: {},
     saves: null,
     muted: false,
     tutorialDone: false,
@@ -63,7 +64,9 @@ export function loadGame(): Save | null {
  * letters arrive on the next morning their gates allow. v2 predates
  * the village reviving with stamps (roadmap #6): stamps already earned
  * count as revealed, so an old run's lane is simply as lit as its
- * stamps say, with no backlog of morning news.
+ * stamps say, with no backlog of morning news. v3 predates keeper
+ * orders (roadmap #4): leased keepers simply start asking tomorrow
+ * morning — or today, if the station is opened again.
  */
 export function migrateSave(parsed: Save): Save | null {
   if (parsed.version > SAVE_VERSION) return null;
@@ -73,6 +76,7 @@ export function migrateSave(parsed: Save): Save | null {
     requests: parsed.requests ?? {},
     villageChanges: parsed.villageChanges ?? [],
     villageRevealed: parsed.villageRevealed ?? [...(parsed.stamps ?? [])],
+    orders: parsed.orders ?? {},
   };
   return save;
 }

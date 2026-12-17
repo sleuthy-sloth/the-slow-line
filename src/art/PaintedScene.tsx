@@ -422,13 +422,25 @@ export function PaintedBackdrop({
 
       {/* Lease and stove warmth: light pooling where life has come back. */}
       {zone === 'goods-yard' && bookstallOpen && (
-        <ellipse cx="975" cy="565" rx="215" ry="165" fill="url(#glowGold)" opacity="0.5" pointerEvents="none" />
+        <g pointerEvents="none">
+          {/* The bookstall open for business: lamp lit over the shelves,
+              warmth pooling on the spines and the counter (roadmap #4). */}
+          <ellipse cx="930" cy="545" rx="230" ry="180" fill="url(#glowGold)" opacity="0.55" />
+          <ellipse cx="892" cy="448" rx="58" ry="52" fill="url(#glowGold)" className="anim-lamp" style={{ animationDelay: '0.7s' }} />
+          <ellipse cx="930" cy="622" rx="180" ry="34" fill="url(#glowGold)" opacity="0.4" />
+        </g>
       )}
       {zone === 'waiting-room' && stoveLit && (
         <ellipse cx="150" cy="580" rx="175" ry="150" fill="url(#glowGold)" opacity="0.55" pointerEvents="none" className="anim-stove-glow" />
       )}
       {zone === 'waiting-room' && bakeryOpen && (
-        <ellipse cx="1225" cy="520" rx="190" ry="145" fill="url(#glowGold)" opacity="0.4" pointerEvents="none" />
+        <g pointerEvents="none">
+          {/* Priya's bakery open: bun-display warmth on the counter,
+              lamplight over the till end (roadmap #4). */}
+          <ellipse cx="1180" cy="510" rx="215" ry="160" fill="url(#glowGold)" opacity="0.5" />
+          <ellipse cx="1162" cy="462" rx="150" ry="42" fill="url(#glowGold)" opacity="0.45" className="anim-stove-glow" />
+          <ellipse cx="1296" cy="392" rx="52" ry="48" fill="url(#glowGold)" className="anim-lamp" style={{ animationDelay: '1.1s' }} />
+        </g>
       )}
 
       <WeatherLayer weather={weather} interior={zone === 'waiting-room'} />

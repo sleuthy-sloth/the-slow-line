@@ -10,10 +10,13 @@ import { VISIBLE_RESTORES } from '../sim/content/decor';
 import { Stage } from '../art/Stage';
 import { ArtDefs, PaperOverlay } from '../art/defs';
 import { PaintedBackdrop } from '../art/PaintedScene';
-import { SpriteFigure, TrainSprite, BusSprite } from '../art/Crowd';
+import { SpriteFigure, TrainSprite, BusSprite, KeeperFigure, KEEPER_PLACEMENT } from '../art/Crowd';
 import { Bubble, Tag } from './Bubble';
 import { Coin, ScrapTab, TabGlyph, TradeBadge, WeatherGlyph } from './icons';
 import { unreadLetters } from '../sim/requests';
+import { KEEPER_BY_ZONE } from '../sim/content/keepers';
+import { askLine, greetingLine, orderFor, orderLabel } from '../sim/orders';
+import { CHARACTER_BY_ID } from '../sim/content/characters';
 
 /**
  * The zone screen: the diorama, the passengers, and the persistent chrome —
@@ -44,6 +47,39 @@ export function ZoneScreen({
     if (idx > lastTrainIndex.current) setSteamKey((k) => k + 1);
     lastTrainIndex.current = idx;
   }, [day?.trainIndex]);
+
+  // The keeper behind the counter (roadmap #4): a greeting on entry,
+  // a tap for another line, the day's order woven in.
+  const keeper = KEEPER_BY_ZONE[zone.id];
+  const keeperIn = !!keeper && !!save.shops[keeper.shopId];
+  const keeperOrder = keeper ? orderFor(save, keeper.shopId, save.day) : null;
+  const [keeperLine, setKeeperLine] = useState<string | null>(null);
+  const keeperTaps = useRef(0);
+  useEffect(() => {
+    if (!keeperIn || !keeper) {
+      setKeeperLine(null);
+      return;
+    }
+    keeperTaps.current = 0;
+    setKeeperLine(greetingLine(save, keeper, save.day));
+    const t = window.setTimeout(() => setKeeperLine(null), 8000);
+    return () => window.clearTimeout(t);
+    // Greet once per zone entry / lease signing, not on every sale.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zone.id, keeperIn]);
+  const tapKeeper = () => {
+    if (!keeper) return;
+    keeperTaps.current += 1;
+    const order = orderFor(save, keeper.shopId, save.day);
+    if (keeperTaps.current % 2 === 1 && order && !order.done) {
+      setKeeperLine(askLine(keeper, order));
+    } else if (order?.done) {
+      setKeeperLine('Order served. The tin and I both thank you.');
+    } else {
+      const lines = keeper.greetings;
+      setKeeperLine(lines[(save.day + keeperTaps.current) % lines.length]);
+    }
+  };
 
   const active = useMemo(
     () =>
@@ -188,7 +224,44 @@ export function ZoneScreen({
   return (
     <div className="screen zonescreen">
       <div className="frame">
-        <Stage overlay={bubbles}>
+        <Stage
+          overlay={
+            <>
+              {bubbles}
+              {keeperIn && keeper && keeperLine && (
+                <Bubble
+                  x={Math.min(Math.max(KEEPER_PLACEMENT[keeper.shopId].bubbleX - 150, 24), 1600 - 300 - 130)}
+                  y={KEEPER_PLACEMENT[keeper.shopId].bubbleY - 96}
+                  width={300}
+                  height={86}
+                  rotate={1}
+                  className="keeper-bubble"
+                  onClick={tapKeeper}
+                >
+                  <div className="bubble-keeper">
+                    <div className="bubble-keeper-name">
+                      {CHARACTER_BY_ID[keeper.characterId]?.name.split(' ')[0]}
+                    </div>
+                    <div>{keeperLine}</div>
+                  </div>
+                </Bubble>
+              )}
+              {keeperIn && keeper && (
+                <button
+                  className="keeper-tap"
+                  aria-label={`Talk to ${CHARACTER_BY_ID[keeper.characterId]?.name ?? 'the keeper'}`}
+                  style={{
+                    left: `${((KEEPER_PLACEMENT[keeper.shopId].x - 80) / 1600) * 100}%`,
+                    top: `${((KEEPER_PLACEMENT[keeper.shopId].feetY - KEEPER_PLACEMENT[keeper.shopId].height) / 900) * 100}%`,
+                    width: `${(160 / 1600) * 100}%`,
+                    height: `${((KEEPER_PLACEMENT[keeper.shopId].clipY - (KEEPER_PLACEMENT[keeper.shopId].feetY - KEEPER_PLACEMENT[keeper.shopId].height)) / 900) * 100}%`,
+                  }}
+                  onClick={tapKeeper}
+                />
+              )}
+            </>
+          }
+        >
           <ArtDefs />
           <PaintedBackdrop
             zone={zone.id as 'platform' | 'waiting-room' | 'goods-yard'}
@@ -242,6 +315,9 @@ export function ZoneScreen({
             </g>
             )
           )}
+
+          {/* The keeper behind the counter, once the lease is signed */}
+          {keeperIn && keeper && <KeeperFigure shopId={keeper.shopId} />}
 
           {/* Passengers as painted villagers, stepping in from the train side */}
           <g>
@@ -297,6 +373,13 @@ export function ZoneScreen({
               ))}
             </span>
           </div>
+          {keeperIn && keeper && keeperOrder && (
+            <div className={`chip chip-order${keeperOrder.done ? ' done' : ''}`} title={askLine(keeper, keeperOrder)}>
+              <span>
+                {CHARACTER_BY_ID[keeper.characterId]?.name.split(' ')[0]}’s order: {orderLabel(keeperOrder)}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Top-right: takings and purse */}

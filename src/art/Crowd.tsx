@@ -10,6 +10,8 @@ import souvenirA from '../assets/figure-souvenir-a';
 import souvenirB from '../assets/figure-souvenir-b';
 import trainSprite from '../assets/train';
 import busSprite from '../assets/bus';
+import keeperPriya from '../assets/keeper-priya';
+import keeperBert from '../assets/keeper-bert';
 
 /**
  * Painted passenger sprites, cut from a single painted lineup
@@ -127,4 +129,68 @@ export function BusSprite({ x, groundY, width }: { x: number; groundY: number; w
 /** The trade swatch a passenger's coat announces, for UI badges. */
 export function tradeColour(trade: Trade): string {
   return TRADE_META[trade].colour;
+}
+
+/**
+ * The shopkeepers behind their counters (roadmap #4), cut from
+ * art-src/keepers-src.webp. Priya stands behind the waiting-room
+ * counter (right of the painting), Bert behind the bookstall shelves'
+ * counter in the goods yard. Each sprite is clipped at the counter
+ * line so the painted counter occludes the lower body — they are
+ * behind it, not pasted in front. Heights judged against the
+ * paintings: Priya against the door at right and the counter top,
+ * Bert against the stall posts and the dock.
+ */
+export const KEEPER_PLACEMENT: Record<
+  string,
+  { href: string; aspect: number; x: number; feetY: number; height: number; clipY: number; bubbleX: number; bubbleY: number }
+> = {
+  'priya-bakery': {
+    href: keeperPriya,
+    aspect: 177 / 420,
+    x: 1162,
+    feetY: 656,
+    height: 332,
+    clipY: 470,
+    bubbleX: 1162,
+    bubbleY: 300,
+  },
+  'bert-bookstall': {
+    href: keeperBert,
+    aspect: 118 / 420,
+    x: 928,
+    feetY: 646,
+    height: 196,
+    clipY: 580,
+    bubbleX: 928,
+    bubbleY: 420,
+  },
+};
+
+export function KeeperFigure({ shopId }: { shopId: string }) {
+  const k = KEEPER_PLACEMENT[shopId];
+  if (!k) return null;
+  const w = k.height * k.aspect;
+  const clipId = `keeper-clip-${shopId}`;
+  return (
+    <g className="anim-event-fade" pointerEvents="none">
+      <defs>
+        <clipPath id={clipId}>
+          <rect x={k.x - w} y={0} width={w * 2} height={k.clipY} />
+        </clipPath>
+      </defs>
+      <g className="anim-sway" style={{ animationDuration: '6.2s' }}>
+        <g className="anim-bob" style={{ animationDelay: '0.8s' }}>
+          <image
+            href={k.href}
+            x={k.x - w / 2}
+            y={k.feetY - k.height}
+            width={w}
+            height={k.height}
+            clipPath={`url(#${clipId})`}
+          />
+        </g>
+      </g>
+    </g>
+  );
 }

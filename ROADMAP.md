@@ -1,6 +1,6 @@
 # The Slow Line — roadmap
 
-Feature tickets for the game, in order. 3 of 6 done.
+Feature tickets for the game, in order. 4 of 6 done.
 Tickets are listed as the app's roadmap holds them, with the same ids and
 statuses.
 
@@ -9,7 +9,7 @@ statuses.
 | 1 | a7de245a | pending | four seasons tree | Make the year turn: seasons instead of days 1–14 |
 | 2 | 9d846e3e | done | striped market stall | Bring the village fete and rail-replacement bus into the diorama |
 | 3 | 51c81d29 | done | sealed letter envelope | Give each regular a story chain with requests |
-| 4 | 29c18079 | pending | shop counter with till | Put Priya and Bert behind their counters |
+| 4 | 29c18079 | done | shop counter with till | Put Priya and Bert behind their counters |
 | 5 | fe4649f6 | pending | open book with bookmark | Add the station's lending shelf and returns |
 | 6 | a7916936 | done | cottages along a lane | Let the town visibly change as stamps come in |
 
@@ -66,7 +66,7 @@ letters badge the journal tab. Bert also got his introduction beat on the
 morning of day 8, when his bookstall lease unlocks. Save schema v2 migrates
 v1 runs forward.
 
-## 4. Put Priya and Bert behind their counters — pending
+## 4. Put Priya and Bert behind their counters — done
 
 Icon: shop counter with till.
 
@@ -76,6 +76,15 @@ Refreshment sales or two Reading sales to the right passenger). Serving the orde
 earns a small bonus and a line of dialogue; missing it costs nothing. The keeper
 should be drawn in the same paper-cut style with a distinguishing silhouette,
 and the zone art should change to show the shop open.
+
+Shipped: painted keeper sprites clipped at the counter line (Priya behind
+the waiting-room counter with her tray, Bert at the bookstall), greeting
+bubble on zone entry and tap-for-a-line, a daily order per leased keeper
+(sell 3–5 of a trade, mostly their own; bonus one coin per sale asked
+for; missing it costs nothing and earns a kind line next morning), order
+chip in the zone HUD, orders pinned in the journal letters tab and
+printed in the morning Notice, shop-open glow strengthened. Econ-sim:
+smart final median 123 → 144, inside targets.
 
 ## 5. Add the station's lending shelf and returns — pending
 

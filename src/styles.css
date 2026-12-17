@@ -2840,3 +2840,42 @@ body[data-tutorial='ledger'] .ledger {
     outline-offset: 2px;
   }
 }
+
+/* ------------------------------------------------ Keepers (roadmap #4)
+   The daily-order chip, the keeper's greeting bubble, and the invisible
+   tap target over the keeper behind the counter. */
+.chip-order {
+  transform: rotate(0.3deg);
+  max-width: 300px;
+}
+.chip-order.done {
+  background: #e6efdc;
+  border-color: rgba(95, 128, 67, 0.55);
+}
+.bubble-keeper {
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.bubble-keeper-name {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-soft, #55636a);
+  margin-bottom: 2px;
+}
+.keeper-tap {
+  position: absolute;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  z-index: 5;
+}
+
+@media (max-width: 640px) {
+  .bubble-keeper { font-size: 9px; line-height: 1.25; }
+  .bubble-keeper-name { font-size: 7px; }
+  .chip-order { max-width: 190px; }
+}

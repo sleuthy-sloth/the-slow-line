@@ -26,7 +26,7 @@ export default defineConfig({
         // chunk: each file stays under Workbox's 2 MiB precache limit,
         // and the art stays cached across code-only updates.
         manualChunks(id) {
-          if (id.includes('/src/assets/figure-') || id.includes('/src/assets/train') || id.includes('/src/assets/bus')) return 'sprites';
+          if (id.includes('/src/assets/figure-') || id.includes('/src/assets/train') || id.includes('/src/assets/bus') || id.includes('/src/assets/keeper-')) return 'sprites';
           if (id.includes('/src/assets/')) return 'paintings';
         },
       },

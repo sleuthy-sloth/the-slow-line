@@ -24,6 +24,7 @@ import {
   type RequestEvent,
 } from './requests';
 import { CHARACTER_BY_ID } from './content/characters';
+import { ensureOrders, missedYesterday, noteOrderSold, thanksLine } from './orders';
 
 export type Phase = 'title' | 'morning' | 'zone' | 'evening' | 'finale';
 
@@ -161,6 +162,21 @@ function withSettled(state: GameState, keepNotice = false): GameState {
   };
 }
 
+/** A sale may serve a keeper's daily order (roadmap #4). */
+function withOrderSale(state: GameState, trade: Trade): GameState {
+  const day = state.save.saves?.day ?? state.save.day;
+  const { save, events } = noteOrderSold(state.save, trade, day);
+  if (events.length === 0) return { ...state, save };
+  const e = events[0];
+  const name = CHARACTER_BY_ID[e.keeper.characterId]?.name.split(' ')[0] ?? 'The keeper';
+  const line = `${name}: \u201c${thanksLine(save, e.keeper, day)}\u201d (+${e.order.bonus} from the tin)`;
+  return {
+    ...state,
+    save,
+    notice: state.notice ? `${state.notice} ${line}` : line,
+  };
+}
+
 export function reducer(state: GameState, action: Action): GameState {
   switch (action.type) {
     case 'NEW_GAME': {
@@ -205,7 +221,7 @@ export function reducer(state: GameState, action: Action): GameState {
       return checkBeats({
         ...state,
         save: {
-          ...state.save,
+          ...ensureOrders(state.save, state.save.day),
           villageRevealed: [...state.save.villageRevealed, ...revealed],
           saves: { ...day, upkeep: dailyUpkeep(state.save) },
         },
@@ -288,7 +304,7 @@ export function reducer(state: GameState, action: Action): GameState {
           takings.push({ trade: p.trade, amount: result.price, count: 1 });
         }
 
-        return withSettled({
+        return withOrderSale(withSettled({
           ...state,
           save: noteSold(
             {
@@ -299,7 +315,7 @@ export function reducer(state: GameState, action: Action): GameState {
             },
             p.trade
           ),
-        });
+        }), p.trade);
       }
 
       if (result.raisedEnquiry) {
@@ -382,7 +398,7 @@ export function reducer(state: GameState, action: Action): GameState {
         saves: { ...day, passengers, glimmer, takings },
       };
 
-      return withSettled(
+      const settled = withSettled(
         {
           ...state,
           save: sold ? noteSold(nextSave, p.trade) : nextSave,
@@ -394,6 +410,7 @@ export function reducer(state: GameState, action: Action): GameState {
         },
         true
       );
+      return sold ? withOrderSale(settled, p.trade) : settled;
     }
 
     case 'LEAVE': {
@@ -476,6 +493,18 @@ export function reducer(state: GameState, action: Action): GameState {
             save: morning.save,
             notice: next.dialogue ? next.notice : requestNotice(morning.events),
           };
+        }
+      }
+
+      // Keeper orders (roadmap #4): a kind word for yesterday's
+      // unserved ask, then today's orders on the counter.
+      if (nextDay <= RULES.finalDay) {
+        const missed = missedYesterday(next.save, nextDay);
+        next = { ...next, save: ensureOrders(next.save, nextDay) };
+        if (missed.length > 0 && !next.dialogue && !next.notice) {
+          const m = missed[0];
+          const name = CHARACTER_BY_ID[m.keeper.characterId]?.name.split(' ')[0] ?? 'The keeper';
+          next = { ...next, notice: `${name}: \u201c${m.line}\u201d` };
         }
       }
 
@@ -590,11 +619,14 @@ export function reducer(state: GameState, action: Action): GameState {
       if (state.save.purse < shop.lease) return { ...state, notice: 'Not enough for the lease.' };
       const next: GameState = {
         ...state,
-        save: {
-          ...state.save,
-          purse: state.save.purse - shop.lease,
-          shops: { ...state.save.shops, [action.shopId]: true },
-        },
+        save: ensureOrders(
+          {
+            ...state.save,
+            purse: state.save.purse - shop.lease,
+            shops: { ...state.save.shops, [action.shopId]: true },
+          },
+          state.save.day
+        ),
         notice: `${shop.name} is open.`,
       };
       const leased = checkBeats(next);

@@ -15,6 +15,8 @@ import { wantsAsPhrase } from '../sim/match';
 import { Bubble, Paper, Tag } from './Bubble';
 import { STORY_CHAINS } from '../sim/content/requests';
 import { greetingFor, openRequestFor, progressLabel, unreadLetters } from '../sim/requests';
+import { KEEPERS } from '../sim/content/keepers';
+import { askLine, orderFor, orderLabel } from '../sim/orders';
 import { Coin, PortraitMedallion, Postcard, StampPlate, TradeBadge } from './icons';
 
 function CloseBar({ send, label = 'Back' }: { send: (a: Action) => void; label?: string }) {
@@ -554,6 +556,30 @@ export function BookOverlay({ state, send }: { state: GameState; send: (a: Actio
 
         {tab === 'letters' && (
           <div className="journal-letters">
+            {/* Today's keeper orders, pinned above the letters. */}
+            {KEEPERS.filter((k) => save.shops[k.shopId]).map((k) => {
+              const order = orderFor(save, k.shopId, save.day);
+              const from = CHARACTER_BY_ID[k.characterId];
+              if (!order || !from) return null;
+              return (
+                <Paper key={k.shopId} className={`journal-card letter-card${order.done ? ' done' : ''}`}>
+                  <div className="journal-stamp-row">
+                    <PortraitMedallion colors={from.colors} silhouette={from.silhouette} size={52} />
+                    <div>
+                      <div className="workshop-card-head">
+                        {from.name.split(' ')[0]}’s order for today
+                        <span className="lease-keeper">{from.role}</span>
+                      </div>
+                      <p className="letter-body">“{askLine(k, order)}”</p>
+                      <div className="workshop-effect">
+                        {orderLabel(order)}
+                        {order.done ? '' : ` Serving it earns ${order.bonus} from the tin; missing it costs nothing.`}
+                      </div>
+                    </div>
+                  </div>
+                </Paper>
+              );
+            })}
             {STORY_CHAINS.flatMap((chain) =>
               chain.requests
                 .filter((req) => save.requests[req.id])
