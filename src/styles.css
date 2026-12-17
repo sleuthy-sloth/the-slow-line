@@ -412,11 +412,19 @@ p {
 .scraptab-n {
   position: absolute;
   right: -2px;
-  bottom: 4px;
+  bottom: 0;
+  min-width: 18px;
+  padding: 0 3px;
+  border-radius: 4px;
+  /* The tab paper is clipped along its bottom-right corner, and the
+     number was landing on the navy outside it as dark-on-dark. */
+  background: var(--paper);
+  text-align: center;
   font-family: var(--font-display);
-  font-size: clamp(12px, 1.3vw, 16px);
+  font-size: clamp(11px, 1.2vw, 15px);
   font-weight: 700;
   color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
 }
 
 /* Bottom-centre actions */
@@ -683,6 +691,27 @@ p {
   flex-wrap: wrap;
 }
 
+/* On a phone the title is wide enough to wrap onto its own row, which
+   left the day label and the tin stranded under it, right-aligned mid
+   page. Stack the three parts deliberately instead. */
+@media (max-width: 640px) {
+  .masthead {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: end;
+    gap: 4px 8px;
+  }
+  .masthead-title {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    text-align: left;
+    font-size: 26px;
+    line-height: 1.05;
+  }
+  .masthead-side { font-size: 9px; min-width: 0; }
+  .masthead-side.right { text-align: right; }
+}
+
 .masthead-title {
   font-size: clamp(22px, 3.4vw, 48px);
   letter-spacing: 0.02em;
@@ -747,6 +776,9 @@ p {
   flex-wrap: wrap;
   gap: 4px;
   margin: 6px 0;
+  /* These were running past the Notice's padding edge. */
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .stamp-mini {
@@ -757,6 +789,7 @@ p {
   border: 1px dashed var(--paper-edge);
   color: var(--ink-faint);
   letter-spacing: 0.03em;
+  white-space: nowrap;
 }
 
 .stamp-mini.on {
@@ -927,6 +960,17 @@ p {
 .open-foot {
   font-size: 11px;
   color: var(--ink-faint);
+}
+
+/* The zone opened yesterday, marked so the choice is not made blind. */
+.zone-open-last {
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: clamp(9px, 1vw, 11px);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--station-green, #3e6b4f);
+  opacity: 0.9;
 }
 
 /* --------------------------------------------------------------- Evening */
@@ -1275,6 +1319,33 @@ p {
   color: var(--ink-soft);
   font-size: 0.9em;
 }
+
+/* How much of what they asked for an item answers, before you commit. */
+.rec-item-fit {
+  font-family: var(--font-display);
+  font-size: clamp(10px, 1.05vw, 12px);
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 3px;
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+.rec-item-fit.good { background: #dcead0; color: #3f5c2c; }
+.rec-item-fit.fair { background: #f5e8c4; color: #7a5d15; }
+.rec-item-fit.poor { background: #e8ded6; color: #7c6a5e; }
+
+/* The plain-words promise about how the passenger will take it. */
+.rec-verdict {
+  font-size: clamp(12px, 1.25vw, 14px);
+  line-height: 1.4;
+  padding: 7px 10px;
+  border-radius: 4px;
+  border-left: 4px solid currentColor;
+  margin: 8px 0 10px;
+}
+.rec-verdict.good { background: #e7f0dc; color: #3f5c2c; }
+.rec-verdict.fair { background: #f7ecd0; color: #7a5d15; }
+.rec-verdict.poor { background: #efe2da; color: #8a5f4d; }
 
 .rec-empty {
   font-size: clamp(11px, 1.2vw, 14px);
@@ -2164,7 +2235,7 @@ p {
   to { transform: translateX(0); opacity: 1; }
 }
 .anim-passenger-in {
-  animation: passengerIn 1.15s cubic-bezier(0.22, 0.8, 0.32, 1) both;
+  animation: passengerIn 1.15s cubic-bezier(0.22, 0.8, 0.32, 1);
 }
 
 /* The breath of steam a train leaves behind it. */
@@ -2198,7 +2269,7 @@ p {
   to { opacity: 1; }
 }
 .anim-event-fade {
-  animation: eventFade 2.4s ease both;
+  animation: eventFade 2.4s ease;
 }
 
 /* The replacement bus rolls in along the platform, sighs to a stop,
@@ -2221,7 +2292,7 @@ p {
   to { opacity: 1; transform: scale(1); }
 }
 .screen {
-  animation: screenIn 420ms ease both;
+  animation: screenIn 420ms ease;
 }
 
 @keyframes overlayIn {
@@ -2229,7 +2300,7 @@ p {
   to { opacity: 1; }
 }
 .overlay {
-  animation: overlayIn 240ms ease both;
+  animation: overlayIn 240ms ease;
   backdrop-filter: blur(2.5px);
 }
 
@@ -2244,7 +2315,7 @@ p {
 .ledger,
 .finale-card,
 .newspaper {
-  animation: sheetIn 380ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
+  animation: sheetIn 380ms cubic-bezier(0.22, 0.9, 0.3, 1);
 }
 
 /* ------------------------------------------------ Paper surfaces
@@ -2476,7 +2547,7 @@ p {
     inset 0 2px 0 rgba(255, 255, 255, 0.95),
     inset 0 -10px 18px rgba(169, 122, 75, 0.12),
     0 10px 22px rgba(46, 58, 63, 0.26);
-  animation: bubbleIn 420ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  animation: bubbleIn 420ms cubic-bezier(0.2, 0.9, 0.3, 1.25);
 }
 /* A second, smaller puff beside the tail, like a thought cloud. */
 .bubble::before {
@@ -2729,7 +2800,7 @@ p {
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
   background-image: radial-gradient(rgba(46, 58, 63, 0.05) 1px, transparent 1px);
   background-size: 6px 6px;
-  animation: tutorial-in 360ms ease both;
+  animation: tutorial-in 360ms ease;
   /* Never stand between the player and the thing Agnes is pointing at. */
   pointer-events: none;
 }
@@ -2738,6 +2809,13 @@ p {
 
 /* The close-up button lives bottom-centre; Agnes steps aside for it. */
 .tutorial-close { bottom: clamp(104px, 16vh, 140px); }
+
+/* The same when the prompt is pointing at a bottom-centre button or at
+   the foot of the Notice: sit at the top so the target stays reachable. */
+.tutorial-high {
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  bottom: auto;
+}
 
 @keyframes tutorial-in {
   from { opacity: 0; transform: translate(-50%, 10px); }
@@ -2812,8 +2890,9 @@ body[data-tutorial='notice'] .classifieds,
 body[data-tutorial='open'] .zone-open:first-of-type,
 body[data-tutorial='shelve'] .bl .scraptab:last-child,
 body[data-tutorial='shelve'] .store-sheet .btn-brass,
-body[data-tutorial='coats'] .ribbons,
-body[data-tutorial='browse'] .bubble,
+body[data-tutorial='coats'] .bc .btn-brass,
+body[data-tutorial='browse'] .bubble-idle-wrap,
+body[data-tutorial='enquiry'] .bubble-talking,
 body[data-tutorial='recommend'] .rec-shelves,
 body[data-tutorial='close'] .bc .btn-green,
 body[data-tutorial='ledger'] .ledger {
@@ -2827,6 +2906,10 @@ body[data-tutorial='ledger'] .ledger {
     bottom: 8px;
     gap: 10px;
     padding: 10px 12px;
+  }
+  .tutorial-prompt.tutorial-high {
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    bottom: auto;
   }
   .tutorial-portrait svg { width: 34px; height: 34px; }
   .tutorial-text { font-size: 12.5px; line-height: 1.4; }
@@ -2977,7 +3060,23 @@ body[data-tutorial='ledger'] .ledger {
 .title-menu-row { display: flex; gap: 10px; flex-wrap: wrap; }
 .title-panel { margin-top: 14px; }
 .title-panel p { font-size: clamp(13px, 1.35vw, 16px); line-height: 1.5; margin: 0 0 12px; }
-.title-howto { max-height: 46vh; overflow-y: auto; padding-right: 4px; }
+/* Only the prose scrolls: "Back" and "Replay the tutorial" used to be
+   pushed off the bottom of the card with no cue that they were there. */
+.title-howto {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: min(46vh, 320px);
+}
+.howto-scroll {
+  overflow-y: auto;
+  min-height: 0;
+  padding-right: 4px;
+}
+.title-howto .title-menu-row {
+  flex: 0 0 auto;
+  padding-top: 4px;
+}
 
 .corner-buttons {
   position: fixed;
@@ -3014,7 +3113,7 @@ body[data-tutorial='ledger'] .ledger {
   overflow-y: auto;
   padding: clamp(16px, 2.4vw, 28px);
   color: var(--ink);
-  animation: sheetIn 320ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
+  animation: sheetIn 320ms cubic-bezier(0.22, 0.9, 0.3, 1);
 }
 .settings-head {
   display: flex;
@@ -3232,7 +3331,9 @@ button, .bubble-click, .zone-open, .listing, .rec-item, .scraptab, .keeper-tap {
   .zonescreen .hint { font-size: 13.5px; padding: 10px 14px; border-radius: 12px; }
   .zonescreen .toast {
     position: fixed;
-    top: calc(56.25vw + 10px + env(safe-area-inset-top, 0px));
+    /* Under the HUD row rather than on top of it: the zone name and the
+       train count are the two things a player reads mid-day. */
+    top: calc(56.25vw + 74px + env(safe-area-inset-top, 0px));
     max-width: 92vw;
     font-size: 14px;
     z-index: 45;
@@ -3312,6 +3413,17 @@ button, .bubble-click, .zone-open, .listing, .rec-item, .scraptab, .keeper-tap {
   }
   .rec-sheet { grid-template-columns: 1fr; align-content: start; }
   .rec-shelves { max-height: none; }
+  /* The chosen card (with the button that commits) must not land below
+     the fold: once something is picked, the sheet leads with it. */
+  .rec-card:has(.bookcard:not(.bookcard-empty)) {
+    order: -1;
+    margin-bottom: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 6;
+  }
+  .rec-card .bookcard-empty { padding: 10px 12px; }
+  .rec-card .bookcard-empty p { font-size: 13px; margin: 0; }
   .rec-item { min-height: 52px; }
   .rec-tab { min-height: 44px; min-width: 48px; }
   .journal-tab { min-height: 44px; font-size: 13.5px; padding: 8px 12px; }
@@ -3337,6 +3449,10 @@ button, .bubble-click, .zone-open, .listing, .rec-item, .scraptab, .keeper-tap {
     bottom: calc(64px + env(safe-area-inset-bottom, 0px));
     width: calc(100vw - 20px);
     padding: 12px 14px;
+  }
+  .tutorial-prompt.tutorial-high {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    bottom: auto;
   }
   .tutorial-text { font-size: 14px; line-height: 1.45; }
   .tutorial-actions .btn { min-height: 44px; font-size: 13.5px; }

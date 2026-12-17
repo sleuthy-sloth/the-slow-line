@@ -56,6 +56,7 @@ type StepId =
   | 'shelve'
   | 'coats'
   | 'browse'
+  | 'enquiry'
   | 'recommend'
   | 'close'
   | 'ledger';
@@ -75,21 +76,25 @@ function currentStep(state: GameState, flags: Flags): Step | null {
 
   const seen = (id: StepId) => flags.dismissed.includes(id);
   const day = save.saves;
-  const cupboard = Object.values(save.store).some((q) => q > 0);
-  const bought = cupboard || save.purse < 40;
+  // Buying in the morning puts stock straight on the shelves now, so
+  // "have they shopped yet?" is a question about the purse and the
+  // shelves, not about the cupboard.
+  const shelved = Object.values(save.shelves).some((q) => q > 0);
+  const bought = shelved || save.purse < 40;
 
   if (state.phase === 'morning') {
     if (!seen('notice') && !bought) {
       return {
         id: 'notice',
-        text: 'Morning, stationmaster. The Notice tells you the weather and who is selling what. Those coloured ribbons are the four trades — purple reading, green refreshment, terracotta comfort, blue souvenirs. Buy a box or two; there is forty in the tin and the shelves are thin.',
-        dismiss: 'The shelves will do',
+        text: 'Morning, stationmaster. The Notice tells you the weather and who is selling what. The coloured tabs on each card are the four trades — purple reading, green refreshment, terracotta comfort, blue souvenirs. Tap Buy on a card or two; there is forty in the tin and the shelves are thin.',
+        dismiss: 'Skip the shopping',
       };
     }
     if (!seen('open')) {
       return {
         id: 'open',
-        text: 'Now choose where to open. Start on the platform — four trains and no fee. The waiting room is mine and I lend it gladly, but find your feet out here first.',
+        text: 'Now choose where to open: tap one of the cards under "Where will you open?" at the foot of the Notice. Start on the platform — four trains and no fee. The waiting room is mine and I lend it gladly, but find your feet out here first.',
+        dismiss: 'To the platform',
       };
     }
     return null;
@@ -115,7 +120,7 @@ function currentStep(state: GameState, flags: Flags): Step | null {
   if (state.enquiryFor && !seen('recommend')) {
     return {
       id: 'recommend',
-      text: 'They are asking properly now. Read their words and pick the thing that answers them — the card shows which wants it meets. No wrong answers here, only better ones; nobody leaves cross.',
+      text: 'They are asking properly now. Each thing on the shelf shows how many of their wants it answers — tap one and I will say what I think before you offer it. No wrong answers here, only better ones; nobody leaves cross.',
       dismiss: 'Got it',
     };
   }
@@ -128,7 +133,19 @@ function currentStep(state: GameState, flags: Flags): Step | null {
   );
   const takings = day.takings.reduce((a, t) => a + t.amount, 0);
 
-  if (cupboard && !seen('shelve')) {
+  // Someone is standing there asking. Say what the tall bubble is.
+  if (!seen('enquiry') && !seen('recommend') && active.some((p) => p.state === 'enquiring')) {
+    return {
+      id: 'enquiry',
+      text: 'That tall bubble is somebody asking for something in particular. Tap it and we shall see what they want.',
+      dismiss: 'Got it',
+    };
+  }
+
+  // Anything still in the cupboard earns nothing. This now only comes
+// up if the player has taken something off the shelves, which is the
+// only way stock lands there.
+  if (!seen('shelve') && Object.values(save.store).some((q) => q > 0)) {
     return {
       id: 'shelve',
       text:
@@ -143,14 +160,15 @@ function currentStep(state: GameState, flags: Flags): Step | null {
   if (active.length === 0 && day.trainIndex >= day.trains && !seen('close')) {
     return {
       id: 'close',
-      text: 'Last train has gone through. Close up, and we shall count the tin.',
+      text: 'Last train has gone through. Close up, and we shall count the tin — the green button at the foot of the screen.',
+      dismiss: 'Count the tin',
     };
   }
 
   if (!seen('coats') && takings === 0 && !seen('recommend') && (day.trainIndex === 0 || active.length > 0)) {
     return {
       id: 'coats',
-      text: 'Here they come. Mind the coats: purple wants reading, green wants feeding, terracotta wants warming, blue wants a keepsake. The ribbons at the right count what is on your shelves.',
+      text: 'Here they come — call them in with the brass button when the platform is empty. Mind the coats: purple wants reading, green wants feeding, terracotta wants warming, blue wants a keepsake. The four ribbons below the painting count what is on your shelves for each.',
       dismiss: 'Mind the coats',
     };
   }
@@ -158,7 +176,7 @@ function currentStep(state: GameState, flags: Flags): Step | null {
   if (!seen('browse') && takings === 0 && active.some((p) => p.state === 'browsing')) {
     return {
       id: 'browse',
-      text: 'Tap a passenger\u2019s bubble and they will have a browse. If the shelves please them, they will buy — sometimes twice over.',
+      text: 'Tap a passenger, or the little bubble over their head, and they will have a browse. If the shelves please them they buy — sometimes twice over. A tall bubble means they are asking for something in particular.',
       dismiss: 'Got it',
     };
   }
@@ -199,7 +217,13 @@ export function Tutorial({ state }: { state: GameState }) {
   };
 
   return (
-    <div className={`tutorial-prompt tutorial-${step.id}`} role="note" aria-live="polite">
+    <div
+      className={`tutorial-prompt tutorial-${step.id}${
+        step.id === 'close' || step.id === 'notice' ? ' tutorial-high' : ''
+      }`}
+      role="note"
+      aria-live="polite"
+    >
       <div className="tutorial-portrait">
         <PortraitMedallion characterId={agnes.id} colors={agnes.colors} silhouette={agnes.silhouette} size={46} />
         <span>Agnes</span>

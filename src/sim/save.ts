@@ -41,12 +41,12 @@ export function newGame(seed = Date.now()): Save {
     verdictSeen: false,
   };
   // A small starter shelf so the first day is not a puzzle box with no pieces.
-  save.store['beacon-magazine'] = 4;
-  save.store['urn-tea'] = 3;
-  save.store['postcard-hollybush-bridge'] = 3;
-  save.store['borrowed-blanket'] = 2;
-  save.shelves = { ...save.store };
-  save.store = {};
+  save.shelves = {
+    'beacon-magazine': 4,
+    'urn-tea': 3,
+    'postcard-hollybush-bridge': 3,
+    'borrowed-blanket': 2,
+  };
   return save;
 }
 
@@ -90,6 +90,7 @@ export function migrateSave(parsed: Save): Save | null {
     loanNotes: parsed.loanNotes ?? [],
     loansMade: parsed.loansMade ?? 0,
     verdictSeen: parsed.verdictSeen ?? false,
+    lastZone: parsed.lastZone,
   };
   return save;
 }

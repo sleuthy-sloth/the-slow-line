@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Action, GameState } from '../sim/reducer';
-import type { Trade, ZoneId } from '../sim/types';
+import type { Enquiry, StockItem, Trade, ZoneId } from '../sim/types';
 import { shelfCount, sellChance, shelfItems } from '../sim/rules';
 import {
   calendarFor,
@@ -82,6 +82,32 @@ export function DialogueOverlay({ state, send }: { state: GameState; send: (a: A
 
 /* ------------------------------------------------------ Recommendation */
 
+/**
+ * What the passenger will make of this, said in plain words before the
+ * player commits. The verdict itself is the reducer's, so the promise
+ * here is only ever as strong as the rules allow: it never says
+ * "perfect" unless every want is answered by the right trade.
+ */
+function VerdictPreview({ enquiry, item }: { enquiry: Enquiry; item: StockItem }) {
+  const met = enquiry.wants.filter((w) => item.tags.includes(w.tag)).length;
+  const total = enquiry.wants.length;
+  const sameTrade = !enquiry.trade || item.trade === enquiry.trade;
+  const perfect = sameTrade && met === total;
+  const partial = perfect ? false : met >= Math.ceil(total / 2) || (sameTrade && met > 0);
+
+  const line = perfect
+    ? 'Every word of it. They will love this.'
+    : partial
+      ? sameTrade
+        ? 'Close enough that they will take it, gladly.'
+        : 'Not their sort of thing, but they might be persuaded.'
+      : 'This does not answer what they asked.';
+
+  return (
+    <div className={`rec-verdict ${perfect ? 'good' : partial ? 'fair' : 'poor'}`}>{line}</div>
+  );
+}
+
 export function RecommendOverlay({ state, send }: { state: GameState; send: (a: Action) => void }) {
   const save = state.save;
   const day = save.saves;
@@ -110,7 +136,7 @@ export function RecommendOverlay({ state, send }: { state: GameState; send: (a: 
           </Bubble>
           <div className="rec-ask-note">
             {p.characterId
-              ? `${CHARACTER_BY_ID[p.characterId]?.name ?? 'A regular'} · ${TRADE_META[p.trade].label} · tapping “${TRADE_META[p.trade].short}”`
+              ? `${CHARACTER_BY_ID[p.characterId]?.name ?? 'A regular'} · ${TRADE_META[p.trade].label}`
               : `A passenger · ${TRADE_META[p.trade].label}`}
           </div>
         </div>
@@ -134,8 +160,11 @@ export function RecommendOverlay({ state, send }: { state: GameState; send: (a: 
                 </button>
               ))}
             </div>
-            <span className="rec-odds" title="Chance this crowd buys, at present stock">
-              {odds}% chance
+            <span
+              className="rec-odds"
+              title="How likely this crowd is to find something on these shelves today"
+            >
+              {odds}% find something
             </span>
           </div>
 
@@ -143,20 +172,34 @@ export function RecommendOverlay({ state, send }: { state: GameState; send: (a: 
             {onShelf.length === 0 ? (
               <p className="rec-empty">
                 Nothing on the shelves for {TRADE_META[tradeNow].label.toLowerCase()}.
-                {canSwap ? ' Try another trade.' : ' Buy stock in the morning.'}
+                {canSwap ? ' Try another trade.' : ' Buy stock in the morning, then shelve it at The station.'}
               </p>
             ) : (
-              onShelf.map(({ item, qty }) => (
-                <button
-                  key={item.id}
-                  className={`rec-item ${selected === item.id ? 'on' : ''}`}
-                  onClick={() => setSelected(item.id)}
-                >
-                  <span className="rec-item-colour" style={{ background: TRADE_META[item.trade].colour }} />
-                  <span className="rec-item-name">{item.name}</span>
-                  <span className="rec-item-qty">×{qty}</span>
-                </button>
-              ))
+              onShelf.map(({ item, qty }) => {
+                // How much of what they asked for this answers, shown
+                // BEFORE the player commits: picking blind was the single
+                // hardest part of the sheet.
+                const met = p.enquiry!.wants.filter((w) => item.tags.includes(w.tag)).length;
+                const total = p.enquiry!.wants.length;
+                const sameTrade = item.trade === p.trade;
+                return (
+                  <button
+                    key={item.id}
+                    className={`rec-item ${selected === item.id ? 'on' : ''}`}
+                    onClick={() => setSelected(item.id)}
+                  >
+                    <span className="rec-item-colour" style={{ background: TRADE_META[item.trade].colour }} />
+                    <span className="rec-item-name">{item.name}</span>
+                    <span
+                      className={`rec-item-fit ${met === total && sameTrade ? 'good' : met > 0 ? 'fair' : 'poor'}`}
+                      title={`Answers ${met} of ${total} of what they asked for${sameTrade ? '' : ', but not their sort of thing'}`}
+                    >
+                      {met}/{total}
+                    </span>
+                    <span className="rec-item-qty">×{qty}</span>
+                  </button>
+                );
+              })
             )}
           </div>
 
@@ -209,6 +252,10 @@ export function RecommendOverlay({ state, send }: { state: GameState; send: (a: 
               onClick={() => {
                 send({ type: 'CLOSE_ENQUIRY' });
                 send({ type: 'LEAVE', passengerId: p.id });
+                send({
+                  type: 'NOTICE',
+                  text: 'They thanked you anyway and went to catch their train.',
+                });
               }}
             >
               I can’t help
@@ -221,7 +268,7 @@ export function RecommendOverlay({ state, send }: { state: GameState; send: (a: 
                   setSelected(null);
                 }}
               >
-                Cycle shelves
+                Back to {TRADE_META[p.trade].label}
               </button>
             )}
           </div>
@@ -251,6 +298,7 @@ export function RecommendOverlay({ state, send }: { state: GameState; send: (a: 
                   );
                 })}
               </div>
+              <VerdictPreview enquiry={p.enquiry} item={chosen} />
               <button
                 className="btn btn-green btn-big"
                 onClick={() => {
@@ -259,15 +307,12 @@ export function RecommendOverlay({ state, send }: { state: GameState; send: (a: 
                   setTrade(null);
                 }}
               >
-                That’s the one
+                Offer it to them
               </button>
             </Paper>
           ) : (
             <Paper className="bookcard bookcard-empty">
-              <p>Pick something off the shelf on your left and I will say what I think.</p>
-              <div className="bookcard-right">
-                <span>Tapping that does no harm.</span>
-              </div>
+              <p>Tapping something on the shelf shows what it answers, before you offer it. Nothing is final until you do.</p>
             </Paper>
           )}
         </div>

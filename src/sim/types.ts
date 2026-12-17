@@ -170,6 +170,14 @@ export interface DayState {
   upkeep: number;
   fee: number;
   glimmer: Record<Trade, number>;
+  /**
+   * Recommendations judged "Just the ticket" today. Counted as it
+   * happens rather than read back off the glimmer, which is capped and
+   * shared between perfect and partial verdicts.
+   */
+  perfects?: number;
+  /** Enquiries a passenger has raised today, counted as they happen. */
+  enquiries?: number;
 }
 
 export interface RequestState {
@@ -279,6 +287,8 @@ export interface Save {
   endingKind?: 'verdict' | 'year';
   /** The verdict has been read; the trial is behind us. */
   verdictSeen?: boolean;
+  /** The part of the station opened yesterday, to mark on the Notice. */
+  lastZone?: ZoneId;
 }
 
 export interface Beat {

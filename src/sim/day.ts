@@ -85,6 +85,8 @@ export function createDay(save: Save, day: number, zone: ZoneId): DayState {
     upkeep: 0,
     fee: z.fee,
     glimmer: emptyGlimmer(),
+    perfects: 0,
+    enquiries: 0,
   };
 }
 
