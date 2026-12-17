@@ -2,10 +2,12 @@ import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { initialState, reducer, type Action, type GameState } from './sim/reducer';
 import { loadGame, newGame, saveGame, clearGame } from './sim/save';
 import { setMuted, sound } from './audio/sound';
+import { setScene } from './audio/ambience';
 
 /**
- * The one store for the game. Persists the save on every change and plays a
- * small sound cue for what just happened, by diffing the state.
+ * The one store for the game. Persists the save on every change and plays
+ * sound cues for what just happened, by diffing the state. Also keeps
+ * the ambience/music scene in step with phase, zone, and weather.
  */
 export function useGame() {
   const [state, dispatch] = useReducer(reducer, undefined, () => {
@@ -14,11 +16,23 @@ export function useGame() {
   });
 
   const prev = useRef<GameState>(state);
+  const departTimer = useRef<number | null>(null);
 
   useEffect(() => {
     saveGame(state.save);
     setMuted(state.save.muted);
   }, [state.save]);
+
+  // Ambience scene: where are we, what's the weather, is the stove lit?
+  useEffect(() => {
+    setScene({
+      phase: state.phase,
+      zone: state.save.saves?.zone ?? null,
+      weather: state.save.saves?.weather ?? null,
+      stoveLit: state.save.decor.includes('lit-stove'),
+      catPresent: state.save.decor.includes('marmalade-cat'),
+    });
+  }, [state.phase, state.save.saves?.zone, state.save.saves?.weather, state.save.decor]);
 
   useEffect(() => {
     const before = prev.current;
@@ -34,29 +48,55 @@ export function useGame() {
     if (now.save.postcards.length > before.save.postcards.length) {
       sound.page();
     }
-    // A purchase that went through.
-    if (now.save.purse > before.save.purse && now.phase !== 'morning') {
-      sound.coin();
-    }
     // A restore or a lease: decor got added.
     if (now.save.decor.length > before.save.decor.length) {
       sound.restore();
     }
+    // Stock bought in the morning classifieds: coins out of the tin.
+    if (now.phase === 'morning' && now.save.purse < before.save.purse) {
+      sound.coin();
+    }
+    // An enquiry sheet opened: the shop bell over the door.
+    if (!before.enquiryFor && now.enquiryFor) {
+      sound.shopBell();
+    }
     // A recommendation verdict moved the notice.
-    if (now.notice && now.notice !== before.notice) {
-      if (now.notice.includes('(+ inspiration)')) sound.perfect();
-      else if (before.enquiryFor && !now.enquiryFor) {
-        const sold = now.save.purse > before.save.purse;
-        if (sold) sound.bubble();
-        else sound.miss();
+    if (now.notice && now.notice !== before.notice && before.enquiryFor && !now.enquiryFor) {
+      if (now.notice.includes('(+ inspiration)')) {
+        sound.perfect();
+        sound.coin();
+      } else if (now.save.purse > before.save.purse) {
+        sound.partial();
+        sound.coin();
+      } else {
+        sound.miss();
       }
     }
-    // A new train ran.
-    if (now.save.saves && before.save.saves && now.save.saves.trainIndex > before.save.saves.trainIndex) {
-      sound.bell();
+    // A passenger served themselves from the shelves.
+    const servedBefore = before.save.saves?.passengers.filter((p) => p.state === 'served').length ?? 0;
+    const servedNow = now.save.saves?.passengers.filter((p) => p.state === 'served').length ?? 0;
+    if (servedNow > servedBefore && !now.enquiryFor) {
+      sound.coin();
     }
-    // A new day's paper.
-    if (now.phase === 'morning' && before.phase !== 'morning') {
+    // A new train ran: arrival now, departure chuffs as she leaves.
+    if (
+      now.save.saves &&
+      before.save.saves &&
+      now.save.saves.trainIndex > before.save.saves.trainIndex
+    ) {
+      sound.trainArrival();
+      if (departTimer.current) window.clearTimeout(departTimer.current);
+      departTimer.current = window.setTimeout(() => sound.trainDeparture(), 4600);
+    }
+    // Paper: the morning Notice, the evening ledger.
+    if (
+      (now.phase === 'morning' && before.phase !== 'morning') ||
+      (now.phase === 'evening' && before.phase !== 'evening')
+    ) {
+      sound.page();
+    }
+    // Overlays: journal/store/workshop pages.
+    if (now.overlay !== 'none' && before.overlay === 'none') {
       sound.page();
     }
   }, [state]);
