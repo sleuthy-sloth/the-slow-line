@@ -10,7 +10,7 @@ export const CHARACTERS: Character[] = [
     wants: 'comfort',
     lines: {
       first:
-        'I ran this halt for thirty-one years. Nobody has swept it since. Take the spare key, and take it seriously.',
+        'I ran this station for thirty-one years. Nobody has swept it since. Take the spare key, and take it seriously.',
       repeat: [
         'The bench wants painting before it wants anything else.',
         'A station with no clock makes liars of us all.',

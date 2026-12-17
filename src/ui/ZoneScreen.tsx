@@ -208,6 +208,19 @@ export function ZoneScreen({
                 <TrainSprite x={150} railY={zone.id === 'goods-yard' ? 726 : 732} width={1180} />
               </g>
               <g filter="url(#steamBlur)">
+                {/* Idle wisps from the chimney while she dwells. */}
+                {[0, 1, 2].map((i) => (
+                  <ellipse
+                    key={i}
+                    cx="292"
+                    cy={zone.id === 'goods-yard' ? 452 : 458}
+                    rx="12"
+                    ry="8"
+                    fill="#FFFFFF"
+                    className="anim-kettle"
+                    style={{ animationDelay: `${1.9 + i * 0.8}s` }}
+                  />
+                ))}
                 <g className="anim-steam-burst">
                   <ellipse cx="300" cy="690" rx="150" ry="42" fill="#FFFFFF" opacity="0.5" />
                   <ellipse cx="440" cy="668" rx="110" ry="34" fill="#FFFFFF" opacity="0.42" />

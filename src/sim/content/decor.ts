@@ -56,7 +56,7 @@ export const DECOR: DecorItem[] = [
     id: 'painted-sign',
     name: 'Repainted nameboard',
     slot: 'exterior',
-    blurb: 'HOLLYBUSH HALT, gold on green, lettered by hand.',
+    blurb: 'HOLLYBUSH STATION, gold on green, lettered by hand.',
     cost: 26,
     upkeep: 0,
     trade: 'souvenir',

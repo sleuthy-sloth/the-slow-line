@@ -15,6 +15,7 @@ import { ArtDefs, PaperOverlay } from '../art/defs';
 import { SpriteFigure } from '../art/Crowd';
 import { TitleBackdrop } from '../art/PaintedScene';
 import { Tag } from './Bubble';
+import { skipTutorial } from './Tutorial';
 import { PortraitMedallion, StampPlate, Postcard } from './icons';
 
 /* ------------------------------------------------------------------ Title */
@@ -32,7 +33,7 @@ export function TitleScreen({ send, hasSave }: { send: (a: Action) => void; hasS
         </Stage>
 
         <div className="title-copy">
-        <div className="title-kicker">A quiet game about a shut-down halt</div>
+        <div className="title-kicker">A quiet game about a shut-down station</div>
         <h1 className="title-text">The Slow Line</h1>
         <p className="title-sub">
           One platform. One stove to light. Take the spare key from Agnes and see what a
@@ -52,6 +53,17 @@ export function TitleScreen({ send, hasSave }: { send: (a: Action) => void; hasS
           </button>
         </div>
         <div className="title-note">Fourteen days, in the slice. Plays offline.</div>
+        {!hasSave && (
+          <button
+            className="title-skip"
+            onClick={() => {
+              skipTutorial();
+              send({ type: 'NEW_GAME', seed: Date.now() });
+            }}
+          >
+            I know the ropes — straight to the platform
+          </button>
+        )}
         </div>
       </div>
     </div>
@@ -383,7 +395,7 @@ export function FinaleScreen({ state, restart }: { state: GameState; restart: ()
     <div className="screen finalescreen">
       <div className="finale-card">
         <div className="finale-kicker">The 14:10 has gone through</div>
-        <h2 className="finale-title">Hollybush Halt is open again</h2>
+        <h2 className="finale-title">Hollybush Station is open again</h2>
         <p className="finale-lead">
           Fourteen days of trains. {save.purse} in the tin, {earned.length} station stamps
           and {met.length} {met.length === 1 ? 'neighbour' : 'neighbours'} who know your

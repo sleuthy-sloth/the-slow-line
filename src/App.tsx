@@ -6,6 +6,7 @@ import {
   FinaleScreen,
 } from './ui/Screens';
 import { ZoneScreen } from './ui/ZoneScreen';
+import { Tutorial } from './ui/Tutorial';
 import {
   BookOverlay,
   DialogueOverlay,
@@ -36,6 +37,7 @@ export default function App() {
       {state.overlay === 'book' && <BookOverlay state={state} send={send} />}
 
       {state.enquiryFor && <RecommendOverlay state={state} send={send} />}
+      <Tutorial state={state} />
       {state.dialogue && <DialogueOverlay state={state} send={send} />}
 
       <button

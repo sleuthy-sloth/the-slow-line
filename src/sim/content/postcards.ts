@@ -15,7 +15,7 @@ export const POSTCARDS: PostcardMeta[] = [
     from: 'Agnes',
     message:
       'The spare key was always going to go to someone. I am glad it was someone who swept.',
-    place: 'Hollybush Halt',
+    place: 'Hollybush Station',
     tint: '#DCEAF0',
   },
   {

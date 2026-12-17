@@ -3,7 +3,7 @@ import type { Zone } from '../types';
 export const ZONES: Zone[] = [
   {
     id: 'platform',
-    name: 'Hollybush Halt — Platform',
+    name: 'Hollybush Station — Platform',
     blurb:
       'One platform, one bench, one canopy with a hole in it. Everyone passes through here, which is the whole opportunity.',
     fee: 0,

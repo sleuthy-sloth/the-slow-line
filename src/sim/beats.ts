@@ -13,11 +13,24 @@ export const BEATS: Beat[] = [
     lines: [
       {
         who: 'Agnes',
-        text: 'You must be the new one. I ran this halt for thirty-one years, and I have been waiting a fortnight for somebody to come and sweep it.',
+        text: 'You must be the new one. Agnes Pellow. I ran this station for thirty-one years, and I have been waiting a fortnight for somebody to come and sweep it.',
+      },
+      {
+        who: 'Agnes',
+        text: 'They shut us in the spring — said nobody used the place. Then the village wrote letters, and the district has given us fourteen days to prove them wrong.',
+      },
+      { who: 'You', text: 'Fourteen days. And if we cannot?' },
+      {
+        who: 'Agnes',
+        text: 'Then the trains stop for good and Hollybush walks to the next town, like it is 1890. So. We shall not fail.',
       },
       {
         who: 'Agnes',
         text: 'Here is the spare key to the waiting room. The stove works if you are patient with the flue. Do not let the draught get the better of you.',
+      },
+      {
+        who: 'Agnes',
+        text: 'Stock the shelves, mind the coats — purple wants reading, green wants feeding — and be kind when they ask. Kindness is the whole business.',
       },
       {
         who: 'You',

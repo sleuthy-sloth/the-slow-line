@@ -94,6 +94,188 @@ function WeatherLayer({ weather, interior }: { weather: Weather; interior?: bool
   );
 }
 
+/* ------------------------------------------------ Ambient life
+   The intro-video layer: birds crossing now and then, clouds breathing
+   across the painted sky, chimney smoke, lamp flicker, dust motes and
+   kettle steam indoors. Transform/opacity only, pointer-events none,
+   everything stops under prefers-reduced-motion. */
+
+function Bird({ x, y, s, flapDelay }: { x: number; y: number; s: number; flapDelay: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <path
+        d="M -13 0 Q -6 -6 0 0 Q 6 -6 13 0"
+        fill="none"
+        stroke="#3A4652"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        className="anim-bird-flap"
+        style={{ animationDelay: `${flapDelay}s` }}
+      />
+    </g>
+  );
+}
+
+/** Two flocks on long cycles: visible for a crossing, then minutes of sky. */
+function Birds() {
+  return (
+    <g pointerEvents="none" opacity="0.8">
+      <g className="anim-flock-a">
+        <Bird x={0} y={150} s={1} flapDelay={0} />
+        <Bird x={-46} y={172} s={0.8} flapDelay={0.22} />
+        <Bird x={-88} y={140} s={0.9} flapDelay={0.4} />
+        <Bird x={-52} y={196} s={0.65} flapDelay={0.13} />
+        <Bird x={-130} y={168} s={0.75} flapDelay={0.31} />
+      </g>
+      <g className="anim-flock-b">
+        <Bird x={0} y={96} s={0.7} flapDelay={0.1} />
+        <Bird x={42} y={116} s={0.55} flapDelay={0.3} />
+      </g>
+    </g>
+  );
+}
+
+/** Soft translucent cloud shapes drifting over the painted sky, barely. */
+function DriftingClouds() {
+  const cloud = (cx: number, cy: number, rx: number, cls: string, delay: string) => (
+    <g className={cls} style={{ animationDelay: delay }} filter="url(#steamBlur)">
+      <ellipse cx={cx} cy={cy} rx={rx} ry={rx * 0.24} fill="#FFF6E8" opacity="0.20" />
+      <ellipse cx={cx - rx * 0.4} cy={cy + 8} rx={rx * 0.62} ry={rx * 0.18} fill="#FFF6E8" opacity="0.16" />
+      <ellipse cx={cx + rx * 0.45} cy={cy + 6} rx={rx * 0.55} ry={rx * 0.16} fill="#F3E4CE" opacity="0.14" />
+    </g>
+  );
+  return (
+    <g pointerEvents="none">
+      {cloud(340, 108, 210, 'anim-cloud-drift', '0s')}
+      {cloud(1080, 72, 260, 'anim-cloud-drift', '-70s')}
+      {cloud(1420, 168, 170, 'anim-cloud-drift', '-130s')}
+    </g>
+  );
+}
+
+/** Chimney smoke: soft puffs rising, swelling, and coming apart. */
+function ChimneySmoke({ x, y }: { x: number; y: number }) {
+  return (
+    <g pointerEvents="none" filter="url(#steamBlur)">
+      {[0, 1, 2, 3, 4].map((i) => (
+        <ellipse
+          key={i}
+          cx={x}
+          cy={y}
+          rx={13}
+          ry={9}
+          fill="#F4EFE6"
+          className="anim-smoke"
+          style={{ animationDelay: `${i * 1.35}s` }}
+        />
+      ))}
+    </g>
+  );
+}
+
+/** Lamp glow that breathes and occasionally gutters, for grey weathers. */
+function LampGlow({ x, y, delay }: { x: number; y: number; delay: number }) {
+  return (
+    <ellipse
+      cx={x}
+      cy={y}
+      rx="52"
+      ry="46"
+      fill="url(#glowGold)"
+      pointerEvents="none"
+      className="anim-lamp"
+      style={{ animationDelay: `${delay}s` }}
+    />
+  );
+}
+
+function OutdoorAmbient({ zone, weather }: { zone: PaintedZone; weather: Weather }) {
+  const grey = weather === 'overcast' || weather === 'drizzle' || weather === 'frost';
+  return (
+    <g pointerEvents="none">
+      <DriftingClouds />
+      {weather !== 'drizzle' && <Birds />}
+      {zone === 'platform' && <ChimneySmoke x={927} y={372} />}
+      {grey && zone === 'platform' && (
+        <>
+          <LampGlow x={174} y={566} delay={0} />
+          <LampGlow x={1116} y={566} delay={1.4} />
+        </>
+      )}
+      {grey && zone === 'goods-yard' && <LampGlow x={892} y={448} delay={0.7} />}
+    </g>
+  );
+}
+
+const MOTES = Array.from({ length: 16 }, (_, i) => ({
+  x: 300 + ((i * 67) % 330),
+  y: 270 + ((i * 89) % 330),
+  r: 1.4 + ((i * 3) % 3) * 0.7,
+  d: (i % 8) * 0.9,
+}));
+
+const WINDOW_RAIN = Array.from({ length: 22 }, (_, i) => ({
+  x: 322 + ((i * 41) % 215),
+  y: 248 + ((i * 73) % 300),
+  len: 16 + ((i * 17) % 22),
+  d: (i % 7) * 0.55,
+}));
+
+function IndoorAmbient({ weather, stoveLit }: { weather: Weather; stoveLit: boolean }) {
+  return (
+    <g pointerEvents="none">
+      {/* Dust motes turning in the window light. */}
+      {weather !== 'drizzle' &&
+        MOTES.map((m, i) => (
+          <circle
+            key={i}
+            cx={m.x}
+            cy={m.y}
+            r={m.r}
+            fill="#FFF3D6"
+            className="anim-mote"
+            style={{ animationDelay: `${m.d}s` }}
+          />
+        ))}
+      {/* Rain finding its way down the window glass. */}
+      {weather === 'drizzle' && (
+        <g stroke="#E8F1F2" strokeWidth="1.7" strokeLinecap="round">
+          {WINDOW_RAIN.map((s, i) => (
+            <line
+              key={i}
+              x1={s.x}
+              y1={s.y}
+              x2={s.x - 2}
+              y2={s.y + s.len}
+              className="anim-window-rain"
+              style={{ animationDelay: `${s.d}s` }}
+            />
+          ))}
+        </g>
+      )}
+      {/* Kettle steam, once the stove is lit. */}
+      {stoveLit && (
+        <g filter="url(#steamBlur)">
+          {[0, 1, 2].map((i) => (
+            <ellipse
+              key={i}
+              cx={196}
+              cy={468}
+              rx={9}
+              ry={6}
+              fill="#FFFFFF"
+              className="anim-kettle"
+              style={{ animationDelay: `${i * 1.15}s` }}
+            />
+          ))}
+        </g>
+      )}
+      {/* The hanging lamp, breathing very slightly. */}
+      <ellipse cx="1042" cy="150" rx="86" ry="64" fill="url(#glowGold)" className="anim-lamp" />
+    </g>
+  );
+}
+
 export function PaintedBackdrop({
   zone,
   weather,
@@ -104,7 +286,7 @@ export function PaintedBackdrop({
 }: {
   zone: PaintedZone;
   weather: Weather;
-  /** 0 = worn halt, 1 = fully restored painting. Platform only. */
+  /** 0 = worn station, 1 = fully restored painting. Platform only. */
   restoreFraction?: number;
   bookstallOpen?: boolean;
   bakeryOpen?: boolean;
@@ -141,17 +323,23 @@ export function PaintedBackdrop({
 
       <WeatherLayer weather={weather} interior={zone === 'waiting-room'} />
 
+      {zone === 'waiting-room' ? (
+        <IndoorAmbient weather={weather} stoveLit={stoveLit} />
+      ) : (
+        <OutdoorAmbient zone={zone} weather={weather} />
+      )}
 
       <rect width="1600" height="900" fill="url(#vignette)" pointerEvents="none" />
     </g>
   );
 }
 
-/** Title backdrop: the halt as it will be, once somebody loves it again. */
+/** Title backdrop: the station as it will be, once somebody loves it again. */
 export function TitleBackdrop() {
   return (
     <g>
       <image href={platformRestored} x="0" y="0" width="1600" height="900" preserveAspectRatio="none" />
+      <OutdoorAmbient zone="platform" weather="clear" />
       <rect width="1600" height="900" fill="url(#warmWash)" opacity="0.3" pointerEvents="none" />
       <rect width="1600" height="900" fill="url(#vignette)" pointerEvents="none" />
     </g>

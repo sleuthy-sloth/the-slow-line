@@ -41,7 +41,7 @@ export const STAMPS: StampMeta[] = [
   {
     id: 'last-train',
     name: 'The Last Train',
-    station: 'HOLLYBUSH HALT',
+    station: 'HOLLYBUSH STATION',
     blurb: 'Fourteen days of trains, and the line is yours.',
   },
 ];

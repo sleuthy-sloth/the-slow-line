@@ -52,7 +52,7 @@ export const STOCK: StockItem[] = [
   },
   {
     id: 'wildflowers-of-the-halt',
-    name: 'Wildflowers of the Halt',
+    name: 'Wildflowers of Hollybush',
     trade: 'reading',
     maker: 'Dot Pemberton',
     year: 1953,

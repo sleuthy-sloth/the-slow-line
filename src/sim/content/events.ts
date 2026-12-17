@@ -33,7 +33,7 @@ export const EVENTS: GameEvent[] = [
     id: 'rail-replacement',
     name: 'Rail Replacement Bus',
     blurb:
-      'Engineering work past the viaduct. The bus stops at the halt and nobody knows when it leaves.',
+      'Engineering work past the viaduct. The bus stops at the station and nobody knows when it leaves.',
     days: [4, 10, 11],
     crowd: 1.3,
     tradeBonus: { comfort: 0.12, reading: 0.06 },
