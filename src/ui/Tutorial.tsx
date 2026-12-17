@@ -45,6 +45,11 @@ export function skipTutorial() {
   saveFlags({ ...loadFlags(), skipped: true });
 }
 
+/** Replay the tutorial: Agnes teaches the first day again from scratch. */
+export function resetTutorial() {
+  saveFlags({ skipped: false, done: false, dismissed: [] });
+}
+
 type StepId =
   | 'notice'
   | 'open'

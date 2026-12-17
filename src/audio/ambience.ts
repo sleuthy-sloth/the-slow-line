@@ -43,7 +43,7 @@ export function setScene(next: Scene): void {
 
 function makeBed(filterType: BiquadFilterType, freq: number, q = 0.6): Bed | null {
   const c = ac();
-  const out = dry();
+  const out = dry('ambience');
   const buffer = noiseBuf();
   if (!c || !out || !buffer) return null;
   const src = c.createBufferSource();
@@ -117,6 +117,7 @@ function birdsong(): void {
       delay,
       attack: 0.02,
       wet: true,
+      bus: 'ambience',
     });
     freq *= 0.9 + Math.random() * 0.25;
     delay += dur + 0.05 + Math.random() * 0.09;
@@ -131,6 +132,7 @@ function crackle(): void {
     freq: 900 + Math.random() * 1600,
     q: 2.2,
     attack: 0.002,
+    bus: 'ambience',
   });
 }
 
@@ -154,9 +156,9 @@ function pianoNote(warm: boolean): void {
   lastNote = idx;
   const freq = scale[idx];
   const play = (f: number, delay: number, gain: number) => {
-    tone({ freq: f, duration: 2.8, type: 'triangle', gain, delay, attack: 0.008, wet: true });
-    tone({ freq: f * 2, duration: 1.4, type: 'sine', gain: gain * 0.35, delay, attack: 0.006, wet: true });
-    tone({ freq: f / 2, duration: 3.2, type: 'sine', gain: gain * 0.4, delay, attack: 0.01, wet: true });
+    tone({ freq: f, duration: 2.8, type: 'triangle', gain, delay, attack: 0.008, wet: true, bus: 'music' });
+    tone({ freq: f * 2, duration: 1.4, type: 'sine', gain: gain * 0.35, delay, attack: 0.006, wet: true, bus: 'music' });
+    tone({ freq: f / 2, duration: 3.2, type: 'sine', gain: gain * 0.4, delay, attack: 0.01, wet: true, bus: 'music' });
   };
   play(freq, 0, 0.028);
   // Occasionally answer with a neighbouring note.
@@ -185,11 +187,11 @@ function brassBand(): void {
   const chord = BRASS_CHORDS[brassIdx % BRASS_CHORDS.length];
   brassIdx += 1;
   for (const freq of chord) {
-    tone({ freq, duration: 3.4, type: 'sawtooth', gain: 0.006, attack: 0.9, wet: true });
-    tone({ freq: freq / 2, duration: 3.4, type: 'triangle', gain: 0.008, attack: 0.9, wet: true });
+    tone({ freq, duration: 3.4, type: 'sawtooth', gain: 0.006, attack: 0.9, wet: true, bus: 'music' });
+    tone({ freq: freq / 2, duration: 3.4, type: 'triangle', gain: 0.008, attack: 0.9, wet: true, bus: 'music' });
   }
   // A soft oompah underneath, once.
-  tone({ freq: chord[0] / 2, duration: 0.5, type: 'triangle', gain: 0.012, delay: 1.1, attack: 0.06, wet: true });
+  tone({ freq: chord[0] / 2, duration: 0.5, type: 'triangle', gain: 0.012, delay: 1.1, attack: 0.06, wet: true, bus: 'music' });
 }
 
 function tick(): void {

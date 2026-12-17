@@ -71,7 +71,8 @@ export interface GameState {
 }
 
 export const initialState = (save: Save): GameState => ({
-  phase: save.ending ? 'finale' : save.saves ? 'zone' : 'title',
+  // Always the front door first; Continue picks up wherever the save is.
+  phase: 'title',
   save,
   enquiryFor: null,
   dialogue: null,

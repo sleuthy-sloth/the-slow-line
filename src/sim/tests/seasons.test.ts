@@ -215,8 +215,11 @@ describe('save migration v5 → v6', () => {
       ending: true,
     } as Save);
     expect(finished?.ending).toBe(true);
-    // From the verdict card the year can roll on.
+    // The title screen is the front door now; Continue lands back on
+    // the verdict card, from which the year can roll on.
     let s = initialState(finished!);
+    expect(s.phase).toBe('title');
+    s = reducer(s, { type: 'CONTINUE' });
     expect(s.phase).toBe('finale');
     s = reducer(s, { type: 'CONTINUE_YEAR' });
     expect(s.phase).toBe('morning');

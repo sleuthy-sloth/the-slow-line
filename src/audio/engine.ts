@@ -11,6 +11,11 @@
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let roomSend: GainNode | null = null;
+
+/** The three mix buses the settings sliders ride: music, ambience, effects. */
+export type Bus = 'music' | 'ambience' | 'effects';
+const buses: Record<Bus, GainNode | null> = { music: null, ambience: null, effects: null };
+const roomSends: Record<Bus, GainNode | null> = { music: null, ambience: null, effects: null };
 let noiseBuffer: AudioBuffer | null = null;
 let muted = false;
 let unlocked = false;
@@ -18,22 +23,51 @@ let unlocked = false;
 /** Master level. Deliberately low: this game should never startle. */
 const MASTER_GAIN = 0.5;
 
+/** Slider positions (0..1) as last set from settings; gains derive from them. */
+const volumes: Record<'master' | Bus, number> = {
+  master: 0.8,
+  music: 0.8,
+  ambience: 0.8,
+  effects: 0.8,
+};
+
+/** Square curve, matching settings.volumeToGain. */
+const gainOf = (position: number) => position * position;
+
+function masterTarget(): number {
+  return muted ? 0 : MASTER_GAIN * (gainOf(volumes.master) / gainOf(0.8));
+}
+
 export function isMuted(): boolean {
   return muted;
 }
 
 export function setMuted(value: boolean): void {
   muted = value;
-  if (ctx && master) {
-    const t = ctx.currentTime;
-    master.gain.cancelScheduledValues(t);
-    master.gain.setTargetAtTime(value ? 0 : MASTER_GAIN, t, 0.08);
-  }
+  applyVolumes();
+}
+
+/** Wire the settings sliders to the real gain nodes. Safe before unlock. */
+export function setVolumes(next: Record<'master' | Bus, number>): void {
+  Object.assign(volumes, next);
+  applyVolumes();
+}
+
+function applyVolumes(): void {
+  if (!ctx || !master) return;
+  const t = ctx.currentTime;
+  master.gain.cancelScheduledValues(t);
+  master.gain.setTargetAtTime(masterTarget(), t, 0.05);
+  (Object.keys(buses) as Bus[]).forEach((bus) => {
+    const g = gainOf(volumes[bus]) / gainOf(0.8);
+    buses[bus]?.gain.setTargetAtTime(g, t, 0.05);
+    roomSends[bus]?.gain.setTargetAtTime(g, t, 0.05);
+  });
 }
 
 function build(c: AudioContext): void {
   master = c.createGain();
-  master.gain.value = muted ? 0 : MASTER_GAIN;
+  master.gain.value = masterTarget();
 
   const comp = c.createDynamicsCompressor();
   comp.threshold.value = -24;
@@ -44,6 +78,15 @@ function build(c: AudioContext): void {
 
   master.connect(comp);
   comp.connect(c.destination);
+
+  // Mix buses feed the master; each also gets its own send into the
+  // room, so turning music down turns its echo down with it.
+  (Object.keys(buses) as Bus[]).forEach((bus) => {
+    const g = c.createGain();
+    g.gain.value = gainOf(volumes[bus]) / gainOf(0.8);
+    g.connect(master as GainNode);
+    buses[bus] = g;
+  });
 
   // Feedback delay as a soft room: 0.31s, lowpassed, quiet returns.
   roomSend = c.createGain();
@@ -58,6 +101,15 @@ function build(c: AudioContext): void {
   const wet = c.createGain();
   wet.gain.value = 0.35;
 
+  // Per-bus room sends: the send gain tracks the bus slider, so
+  // turning music down turns its echo down with it. The wet return
+  // itself lands on the master.
+  (Object.keys(roomSends) as Bus[]).forEach((bus) => {
+    const send = c.createGain();
+    send.gain.value = gainOf(volumes[bus]) / gainOf(0.8);
+    send.connect(delay);
+    roomSends[bus] = send;
+  });
   roomSend.connect(delay);
   delay.connect(damp);
   damp.connect(feedback);
@@ -101,14 +153,14 @@ export function audioReady(): boolean {
   return unlocked && ctx !== null;
 }
 
-/** Where dry sounds go. */
-export function dry(): GainNode | null {
-  return master;
+/** Where dry sounds go: their mix bus (effects unless told otherwise). */
+export function dry(bus: Bus = 'effects'): GainNode | null {
+  return buses[bus] ?? master;
 }
 
-/** Where sounds that want a little room go. */
-export function room(): GainNode | null {
-  return roomSend;
+/** Where sounds that want a little room go, scaled by their bus. */
+export function room(bus: Bus = 'effects'): GainNode | null {
+  return roomSends[bus] ?? roomSend;
 }
 
 export function noiseBuf(): AudioBuffer | null {

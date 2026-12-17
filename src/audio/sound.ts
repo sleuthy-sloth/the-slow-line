@@ -2,7 +2,7 @@
  * Event sound recipes. Every cue is synthesized (see engine.ts); gains
  * are conservative throughout — peaks mostly 0.02–0.09 into a 0.5 master.
  */
-import { ac, dry, noiseBuf, room } from './engine';
+import { ac, dry, noiseBuf, room, type Bus } from './engine';
 
 export { setMuted, unlockAudio } from './engine';
 
@@ -16,6 +16,8 @@ interface ToneOpts {
   /** Send through the room delay as well as dry. */
   wet?: boolean;
   attack?: number;
+  /** Mix bus the settings sliders ride. Event cues are effects. */
+  bus?: Bus;
 }
 
 export function tone({
@@ -27,9 +29,10 @@ export function tone({
   delay = 0,
   wet = false,
   attack = 0.012,
+  bus = 'effects',
 }: ToneOpts): void {
   const c = ac();
-  const out = dry();
+  const out = dry(bus);
   if (!c || !out) return;
   const t0 = c.currentTime + delay;
   const osc = c.createOscillator();
@@ -44,7 +47,7 @@ export function tone({
   amp.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
   osc.connect(amp);
   amp.connect(out);
-  const send = room();
+  const send = room(bus);
   if (wet && send) amp.connect(send);
   osc.start(t0);
   osc.stop(t0 + duration + 0.05);
@@ -60,6 +63,7 @@ interface NoiseOpts {
   q?: number;
   attack?: number;
   wet?: boolean;
+  bus?: Bus;
 }
 
 export function noise({
@@ -72,9 +76,10 @@ export function noise({
   q = 0.8,
   attack = 0.01,
   wet = false,
+  bus = 'effects',
 }: NoiseOpts): void {
   const c = ac();
-  const out = dry();
+  const out = dry(bus);
   const buffer = noiseBuf();
   if (!c || !out || !buffer) return;
   const t0 = c.currentTime + delay;
@@ -99,14 +104,14 @@ export function noise({
   src.connect(filter);
   filter.connect(amp);
   amp.connect(out);
-  const send = room();
+  const send = room(bus);
   if (wet && send) amp.connect(send);
   src.start(t0, Math.random() * 1.5);
   src.stop(t0 + duration + 0.05);
 }
 
 /** Two-tone steam whistle, softened. `far` = distant, quieter, duller. */
-function whistle(delay: number, gain: number, far = false): void {
+function whistle(delay: number, gain: number, far = false, bus: Bus = 'effects'): void {
   const base = far ? 587 : 622; // ~D5
   for (const ratio of [1, 1.26]) {
     tone({
@@ -118,9 +123,10 @@ function whistle(delay: number, gain: number, far = false): void {
       delay,
       wet: true,
       attack: far ? 0.35 : 0.09,
+      bus,
     });
   }
-  if (!far) noise({ duration: 1.0, gain: gain * 0.25, delay, freq: 3200, q: 0.5, attack: 0.1 });
+  if (!far) noise({ duration: 1.0, gain: gain * 0.25, delay, freq: 3200, q: 0.5, attack: 0.1, bus });
 }
 
 export const sound = {
@@ -208,7 +214,7 @@ export const sound = {
   },
   /** A far-away train, somewhere beyond the ridge. Ambience only. */
   distantWhistle(): void {
-    whistle(0, 0.014, true);
+    whistle(0, 0.014, true, 'ambience');
   },
   /**
    * The replacement bus arriving: a low diesel rumble rolling in, air
@@ -231,13 +237,13 @@ export const sound = {
   },
   /** Kettle just coming to the boil, faint. */
   kettle(): void {
-    tone({ freq: 1760, endFreq: 2093, duration: 1.3, gain: 0.008, attack: 0.5, wet: true });
-    noise({ duration: 1.2, gain: 0.006, freq: 4200, q: 0.5, attack: 0.5 });
+    tone({ freq: 1760, endFreq: 2093, duration: 1.3, gain: 0.008, attack: 0.5, wet: true, bus: 'ambience' });
+    noise({ duration: 1.2, gain: 0.006, freq: 4200, q: 0.5, attack: 0.5, bus: 'ambience' });
   },
   /** Marmalade, very occasionally, very quietly. */
   meow(): void {
-    tone({ freq: 620, endFreq: 840, duration: 0.18, gain: 0.016, type: 'triangle', attack: 0.05 });
-    tone({ freq: 840, endFreq: 540, duration: 0.3, gain: 0.015, type: 'triangle', delay: 0.17, attack: 0.03 });
+    tone({ freq: 620, endFreq: 840, duration: 0.18, gain: 0.016, type: 'triangle', attack: 0.05, bus: 'ambience' });
+    tone({ freq: 840, endFreq: 540, duration: 0.3, gain: 0.015, type: 'triangle', delay: 0.17, attack: 0.03, bus: 'ambience' });
   },
 };
 

@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import type { Action, GameState } from '../sim/reducer';
+import type { Save } from '../sim/types';
 import { unreadLetters } from '../sim/requests';
 import { KEEPERS } from '../sim/content/keepers';
 import { missedYesterday, orderFor, orderLabel } from '../sim/orders';
@@ -20,12 +22,39 @@ import { ArtDefs, PaperOverlay } from '../art/defs';
 import { SpriteFigure } from '../art/Crowd';
 import { TitleBackdrop } from '../art/PaintedScene';
 import { Tag } from './Bubble';
-import { skipTutorial } from './Tutorial';
+import { resetTutorial, skipTutorial } from './Tutorial';
 import { PortraitMedallion, StampPlate, Postcard } from './icons';
 
 /* ------------------------------------------------------------------ Title */
 
-export function TitleScreen({ send, hasSave }: { send: (a: Action) => void; hasSave: boolean }) {
+export function TitleScreen({
+  send,
+  save,
+  hasSave,
+  onSettings,
+}: {
+  send: (a: Action) => void;
+  save: Save;
+  hasSave: boolean;
+  onSettings: () => void;
+}) {
+  const [panel, setPanel] = useState<'none' | 'howto' | 'confirm-new' | 'confirm-replay'>('none');
+
+  useEffect(() => {
+    if (panel === 'none') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPanel('none');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [panel]);
+
+  const newGame = () => send({ type: 'NEW_GAME', seed: Date.now() });
+  const replayTutorial = () => {
+    resetTutorial();
+    newGame();
+  };
+
   return (
     <div className="screen titlescreen">
       <div className="frame">
@@ -38,37 +67,125 @@ export function TitleScreen({ send, hasSave }: { send: (a: Action) => void; hasS
         </Stage>
 
         <div className="title-copy">
-        <div className="title-kicker">A quiet game about a shut-down station</div>
-        <h1 className="title-text">The Slow Line</h1>
-        <p className="title-sub">
-          One platform. One stove to light. Take the spare key from Agnes and see what a
-          village does when its station comes back.
-        </p>
-        <div className="title-actions">
-          {hasSave && (
-            <button className="btn btn-green btn-big" onClick={() => send({ type: 'CONTINUE' })}>
-              Take up where you left off
-            </button>
+          <div className="title-kicker">A quiet game about a shut-down station</div>
+          <h1 className="title-text">The Slow Line</h1>
+          <p className="title-sub">
+            One platform. One stove to light. Take the spare key from Agnes and see what a
+            village does when its station comes back.
+          </p>
+
+          {panel === 'none' && (
+            <>
+              <div className="title-actions">
+                {hasSave && (
+                  <button className="btn btn-green btn-big" onClick={() => send({ type: 'CONTINUE' })}>
+                    Continue
+                    <span className="title-continue-note">
+                      {dayLabel(save.day)} · {save.purse} in the tin
+                      {save.stamps.length > 0
+                        ? ` · ${save.stamps.length} stamp${save.stamps.length === 1 ? '' : 's'}`
+                        : ''}
+                    </span>
+                  </button>
+                )}
+                <button
+                  className={`btn ${hasSave ? 'btn-paper' : 'btn-brass'} btn-big`}
+                  onClick={() => (hasSave ? setPanel('confirm-new') : newGame())}
+                >
+                  {hasSave ? 'New game' : 'Take the keys'}
+                </button>
+                <div className="title-menu-row">
+                  <button className="btn btn-paper" onClick={() => setPanel('howto')}>
+                    How to play
+                  </button>
+                  <button className="btn btn-paper" onClick={onSettings}>
+                    Settings
+                  </button>
+                </div>
+              </div>
+              <div className="title-note">
+                Fourteen days to prove it. Then the year turns. Plays offline; your
+                station is saved on this device.
+              </div>
+              {!hasSave && (
+                <button
+                  className="title-skip"
+                  onClick={() => {
+                    skipTutorial();
+                    newGame();
+                  }}
+                >
+                  I know the ropes — straight to the platform
+                </button>
+              )}
+            </>
           )}
-          <button
-            className="btn btn-brass btn-big"
-            onClick={() => send({ type: 'NEW_GAME', seed: Date.now() })}
-          >
-            {hasSave ? 'Start again' : 'Take the keys'}
-          </button>
-        </div>
-        <div className="title-note">Fourteen days to prove it. Then the year turns. Plays offline.</div>
-        {!hasSave && (
-          <button
-            className="title-skip"
-            onClick={() => {
-              skipTutorial();
-              send({ type: 'NEW_GAME', seed: Date.now() });
-            }}
-          >
-            I know the ropes — straight to the platform
-          </button>
-        )}
+
+          {panel === 'confirm-new' && (
+            <div className="title-panel" role="dialog" aria-label="Start a new game">
+              <p>
+                Start again from the trial? Your saved station — {dayLabel(save.day).toLowerCase()},
+                {' '}{save.purse} in the tin — will be replaced. There is no undo.
+              </p>
+              <div className="title-menu-row">
+                <button className="btn btn-green" onClick={() => setPanel('none')}>
+                  Keep my station
+                </button>
+                <button className="btn btn-brass" onClick={newGame}>
+                  Start again
+                </button>
+              </div>
+            </div>
+          )}
+
+          {panel === 'howto' && (
+            <div className="title-panel title-howto" role="dialog" aria-label="How to play">
+              <p>
+                <b>The shape of a day.</b> Read the Hollybush Notice, buy stock from the
+                classifieds, shelve it, and open a part of the station. Trains bring
+                passengers; their coat colour is what they want — purple reading, green
+                refreshment, terracotta comfort, blue souvenirs.
+              </p>
+              <p>
+                <b>Kindness is the whole business.</b> Tap an enquiry bubble and recommend
+                what answers them. There are no wrong answers, only better ones, and
+                nobody leaves cross. Evenings, you count the tin.
+              </p>
+              <p>
+                Fourteen days to prove the station deserves its trains. Then the year
+                turns — seasons, fêtes, leases, letters, and a village that notices.
+                Agnes teaches the first day, if you let her.
+              </p>
+              <div className="title-menu-row">
+                <button className="btn btn-green" onClick={() => setPanel('none')}>
+                  Back
+                </button>
+                <button
+                  className="btn btn-paper"
+                  onClick={() => (hasSave ? setPanel('confirm-replay') : replayTutorial())}
+                >
+                  Replay the tutorial
+                </button>
+              </div>
+            </div>
+          )}
+
+          {panel === 'confirm-replay' && (
+            <div className="title-panel" role="dialog" aria-label="Replay the tutorial">
+              <p>
+                Replaying the tutorial starts a new game from Agnes's first morning and
+                replaces your saved station. There is no undo.
+              </p>
+              <div className="title-menu-row">
+                <button className="btn btn-green" onClick={() => setPanel('howto')}>
+                  Not yet
+                </button>
+                <button className="btn btn-brass" onClick={replayTutorial}>
+                  Replay from day one
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

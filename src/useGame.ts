@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { initialState, reducer, type Action, type GameState } from './sim/reducer';
 import { loadGame, newGame, saveGame, clearGame } from './sim/save';
-import { setMuted, sound } from './audio/sound';
+import { sound } from './audio/sound';
 import { setScene } from './audio/ambience';
 import { calendarFor } from './sim/calendar';
 
@@ -11,17 +11,17 @@ import { calendarFor } from './sim/calendar';
  * the ambience/music scene in step with phase, zone, and weather.
  */
 export function useGame() {
-  const [state, dispatch] = useReducer(reducer, undefined, () => {
+  const [initial] = useState(() => {
     const loaded = loadGame();
-    return initialState(loaded ?? newGame());
+    return { save: loaded ?? newGame(), hadSave: loaded !== null };
   });
+  const [state, dispatch] = useReducer(reducer, undefined, () => initialState(initial.save));
 
   const prev = useRef<GameState>(state);
   const departTimer = useRef<number | null>(null);
 
   useEffect(() => {
     saveGame(state.save);
-    setMuted(state.save.muted);
   }, [state.save]);
 
   // Ambience scene: where are we, what's the weather, is the stove lit?
@@ -138,5 +138,5 @@ export function useGame() {
     window.location.reload();
   }, []);
 
-  return { state, send, restart };
+  return { state, send, restart, hadSave: initial.hadSave };
 }
