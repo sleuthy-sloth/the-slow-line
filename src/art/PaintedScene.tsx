@@ -2,14 +2,16 @@ import type { Weather } from '../sim/types';
 import platformWorn from '../assets/platform-worn';
 import platformRestored from '../assets/platform-restored';
 import platformFete from '../assets/platform-fete';
+import platformVillageRevived from '../assets/platform-village-revived';
 import waitingRoom from '../assets/waiting-room';
 import goodsYard from '../assets/goods-yard';
 
 /**
  * The painted scene layer. Each zone is a hand-painted background in the
  * 1600×900 design space; the interactive layer (passengers, bubbles, train,
- * chrome) lives over it. The platform crossfades from worn to restored as
- * the station comes back — see restoreFraction in ZoneScreen.
+ * chrome) lives over it. The platform crossfades worn → restored as the
+ * station's restores come back, then restored → village-revived as
+ * stamps are earned (roadmap #6) — see ZoneScreen.
  */
 
 export type PaintedZone = 'platform' | 'waiting-room' | 'goods-yard';
@@ -335,6 +337,7 @@ export function PaintedBackdrop({
   zone,
   weather,
   restoreFraction = 0,
+  villageFraction = 0,
   bookstallOpen = false,
   bakeryOpen = false,
   stoveLit = false,
@@ -344,6 +347,12 @@ export function PaintedBackdrop({
   weather: Weather;
   /** 0 = worn station, 1 = fully restored painting. Platform only. */
   restoreFraction?: number;
+  /**
+   * 0 = village as found, 1 = lane fully lit and blooming. One step
+   * per stamp earned; the platform painting crossfades to the revived
+   * village, the other zones get a warm echo.
+   */
+  villageFraction?: number;
   bookstallOpen?: boolean;
   bakeryOpen?: boolean;
   stoveLit?: boolean;
@@ -367,6 +376,21 @@ export function PaintedBackdrop({
           style={{ transition: 'opacity 2.4s ease' }}
         />
       )}
+      {/* The village reviving (roadmap #6): lit windows, mended fences,
+          gardens behind the hedge — one crossfade step per stamp, so
+          the lane changes the morning after each is earned. */}
+      {zone === 'platform' && villageFraction > 0 && (
+        <image
+          href={platformVillageRevived}
+          x="0"
+          y="0"
+          width="1600"
+          height="900"
+          preserveAspectRatio="none"
+          opacity={villageFraction}
+          style={{ transition: 'opacity 2.4s ease' }}
+        />
+      )}
       {/* Fête day: the platform repainted with stalls, bunting and the
           brass band's chairs. Fades in as the day opens; tomorrow the
           field is a field again. */}
@@ -379,6 +403,20 @@ export function PaintedBackdrop({
           height="900"
           preserveAspectRatio="none"
           className="anim-event-fade"
+        />
+      )}
+
+      {/* The village echo indoors and in the yard: as the lane lights
+          up, a warmth comes with it — lamplight through the waiting
+          room window, a golden edge on the goods shed. */}
+      {zone !== 'platform' && villageFraction > 0 && (
+        <rect
+          width="1600"
+          height="900"
+          fill="url(#warmWash)"
+          opacity={0.28 * villageFraction}
+          pointerEvents="none"
+          style={{ transition: 'opacity 2.4s ease' }}
         />
       )}
 
@@ -410,11 +448,12 @@ export function PaintedBackdrop({
   );
 }
 
-/** Title backdrop: the station as it will be, once somebody loves it again. */
+/** Title backdrop: the station and village as they will be, once
+ * somebody loves them again — the full promise, lane lit and blooming. */
 export function TitleBackdrop() {
   return (
     <g>
-      <image href={platformRestored} x="0" y="0" width="1600" height="900" preserveAspectRatio="none" />
+      <image href={platformVillageRevived} x="0" y="0" width="1600" height="900" preserveAspectRatio="none" />
       <OutdoorAmbient zone="platform" weather="clear" />
       <rect width="1600" height="900" fill="url(#warmWash)" opacity="0.3" pointerEvents="none" />
       <rect width="1600" height="900" fill="url(#vignette)" pointerEvents="none" />

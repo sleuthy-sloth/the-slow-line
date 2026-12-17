@@ -2,7 +2,7 @@ import type { Action, GameState } from '../sim/reducer';
 import { unreadLetters } from '../sim/requests';
 import { RULES } from '../sim/rules';
 import { ZONES } from '../sim/content/zones';
-import { STAMPS } from '../sim/content/stamps';
+import { STAMPS, STAMP_BY_ID, pendingVillageNews } from '../sim/content/stamps';
 import { POSTCARDS } from '../sim/content/postcards';
 import { CHARACTERS } from '../sim/content/characters';
 import { STOCK, STOCK_BY_ID } from '../sim/content/stock';
@@ -169,6 +169,11 @@ export function MorningScreen({ state, send }: { state: GameState; send: (a: Act
                   : 'engineering work past the viaduct; one train will be a red bus instead. Its passengers will want comfort and reading.'}
               </p>
             )}
+            {pendingVillageNews(save).map((stamp) => (
+              <p key={stamp.id} className="np-village-news">
+                <b>Overnight in the village:</b> {stamp.villageLine}
+              </p>
+            ))}
             <p className="np-small">
               {CHARACTERS.filter((c) => save.met.includes(c.id))
                 .map((c) => c.name.split(' ')[0])
@@ -450,6 +455,10 @@ export function FinaleScreen({ state, restart }: { state: GameState; restart: ()
             ))}
           </div>
         </div>
+
+        {save.stamps.includes('last-train') && (
+          <p className="finale-lead">{STAMP_BY_ID['last-train'].villageLine}</p>
+        )}
 
         <div className="finale-section">
           <div className="finale-h">Postcards kept</div>

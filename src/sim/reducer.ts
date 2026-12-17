@@ -9,10 +9,10 @@ import {
 } from './day';
 import { GLIMMER_PERFECT, GLIMMER_PARTIAL, judgeEnquiry, makeEnquiry } from './match';
 import { pendingBeats } from './beats';
-import { DECOR, DECOR_BY_ID } from './content/decor';
+import { DECOR, DECOR_BY_ID, VISIBLE_RESTORES } from './content/decor';
 import { SHOP_BY_ID } from './content/shops';
 import { STOCK_BY_ID } from './content/stock';
-import { STAMP_BY_ID } from './content/stamps';
+import { STAMP_BY_ID, pendingVillageNews } from './content/stamps';
 import { dailyRent, dailyUpkeep } from './ledger';
 import { newGame } from './save';
 import {
@@ -199,9 +199,16 @@ export function reducer(state: GameState, action: Action): GameState {
         state.save.day,
         action.zone
       );
+      // The morning Notice has printed the village news; opening the
+      // station marks those changes revealed (roadmap #6).
+      const revealed = pendingVillageNews(state.save).map((s) => s.id);
       return checkBeats({
         ...state,
-        save: { ...state.save, saves: { ...day, upkeep: dailyUpkeep(state.save) } },
+        save: {
+          ...state.save,
+          villageRevealed: [...state.save.villageRevealed, ...revealed],
+          saves: { ...day, upkeep: dailyUpkeep(state.save) },
+        },
         phase: 'zone',
         notice: null,
       });
@@ -544,14 +551,26 @@ export function reducer(state: GameState, action: Action): GameState {
       if (!decor) return state;
       if (state.save.decor.includes(action.decorId)) return state;
       if (state.save.purse < decor.cost) return { ...state, notice: 'Not enough in the tin.' };
+      const decorOwned = [...state.save.decor, action.decorId];
+      // Under Cover: once the visible restores are back (six of the
+      // seven brings the restored painting fully in), the roof no
+      // longer argues with the weather.
+      const underCover =
+        !state.save.stamps.includes('full-canopy') &&
+        VISIBLE_RESTORES.filter((id) => decorOwned.includes(id)).length >= 6;
       return withSettled({
         ...state,
         save: {
           ...state.save,
           purse: state.save.purse - decor.cost,
-          decor: [...state.save.decor, action.decorId],
+          decor: decorOwned,
+          stamps: underCover
+            ? [...state.save.stamps, 'full-canopy']
+            : state.save.stamps,
         },
-        notice: `${decor.name} restored.`,
+        notice: underCover
+          ? `${decor.name} restored. That is the Under Cover stamp — look at the lane tomorrow.`
+          : `${decor.name} restored.`,
       });
     }
 

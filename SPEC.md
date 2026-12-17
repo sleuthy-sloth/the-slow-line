@@ -80,6 +80,16 @@ the goods yard, the first shop, the fête, the last train; **postcards** for the
 characters you get to know and the requests you finish for them. The journal
 holds them all.
 
+Each stamp earned in play also changes the village itself, visibly: the
+platform painting crossfades worn → restored (by restores) → village-revived
+(by stamps), one step per stamp — a lamp lit in the Hart cottage, curtains
+washed along the lane, the fence mended, flowers behind the hedge, chimneys
+smoking by six, fête bunting left up. The morning after a stamp, the Notice
+prints an "Overnight in the village" line naming the change, and it is
+recorded in the journal and on the village board. The waiting room and goods
+yard warm as the lane lights up. The last train's line belongs to the ending:
+every window on the lane lit.
+
 ## Letters from the regulars
 
 Each regular — Agnes, Tom, Nell, and Priya and Bert once their leases are
@@ -122,5 +132,4 @@ parish council) still roll on their days.
 ## Not in this slice (next)
 
 See `ROADMAP.md` for the tickets that come next: a full year of seasons,
-keepers behind the shop counters, the lending shelf, and the town changing
-with your stamps.
+keepers behind the shop counters, and the lending shelf.

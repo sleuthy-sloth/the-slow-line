@@ -196,6 +196,12 @@ export interface Save {
   requests: Record<string, RequestState>;
   /** Small changes in the village earned by finished requests. */
   villageChanges: string[];
+  /**
+   * Stamp ids whose village change has been revealed on a morning
+   * Notice (roadmap #6). Earned-but-unrevealed stamps are tomorrow's
+   * village news.
+   */
+  villageRevealed: string[];
   saves: DayState | null;
   muted: boolean;
   tutorialDone: boolean;

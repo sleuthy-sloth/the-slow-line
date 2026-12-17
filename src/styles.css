@@ -735,6 +735,13 @@ p {
   color: var(--ink-soft);
 }
 
+/* Morning-after village news: what changed overnight (roadmap #6). */
+.np-village-news {
+  font-size: clamp(11px, 1.15vw, 13px);
+  border-left: 3px solid var(--station-green, #3e6b4f);
+  padding-left: 8px;
+}
+
 .stamp-row {
   display: flex;
   flex-wrap: wrap;

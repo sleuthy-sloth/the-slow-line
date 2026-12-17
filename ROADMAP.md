@@ -1,6 +1,6 @@
 # The Slow Line — roadmap
 
-Feature tickets for the game, in order. 2 of 6 done.
+Feature tickets for the game, in order. 3 of 6 done.
 Tickets are listed as the app's roadmap holds them, with the same ids and
 statuses.
 
@@ -11,7 +11,7 @@ statuses.
 | 3 | 51c81d29 | done | sealed letter envelope | Give each regular a story chain with requests |
 | 4 | 29c18079 | pending | shop counter with till | Put Priya and Bert behind their counters |
 | 5 | fe4649f6 | pending | open book with bookmark | Add the station's lending shelf and returns |
-| 6 | a7916936 | pending | cottages along a lane | Let the town visibly change as stamps come in |
+| 6 | a7916936 | done | cottages along a lane | Let the town visibly change as stamps come in |
 
 ## 1. Make the year turn: seasons instead of days 1–14 — pending
 
@@ -87,7 +87,7 @@ shelf, and a few days later it comes back with a chance of a bookmark or a note
 inside. The lending shelf shows in the station panel with what is out on loan
 and how long until it returns.
 
-## 6. Let the town visibly change as stamps come in — pending
+## 6. Let the town visibly change as stamps come in — done
 
 Icon: cottages along a lane.
 
@@ -97,3 +97,16 @@ flowers behind the hedge. Each station stamp should unlock one change that stays
 for the rest of the save. The lane and village backdrop should be drawn as
 separate cut-paper layers behind the station, and the before-and-after should be
 clear on the morning after a stamp is earned.
+
+Shipped: the platform painting crossfades worn → restored (by restores)
+→ village-revived (by stamps), one visible step per stamp earned in play
+— lit windows, mended fences, gardens behind the hedge, chimneys
+smoking. Each stamp maps to a named village change; the morning after
+it is earned, the Notice prints an "Overnight in the village" line
+naming what changed, and opening the station reveals it in the journal
+and on the village board alongside the request-chain changes. The
+waiting room and goods yard get a warm echo as the lane lights up; the
+fête painting still wins on fête day; the title screen shows the fully
+revived village. The Under Cover stamp, previously unearnable, is now
+awarded when the visible restores come back. Save schema v3 migrates
+older runs with their stamps already revealed.

@@ -19,5 +19,17 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     assetsInlineLimit: 2048,
+    rollupOptions: {
+      output: {
+        // The painted assets ship as base64 modules (binary cannot go
+        // through the GitHub connector). Split them into their own
+        // chunk: each file stays under Workbox's 2 MiB precache limit,
+        // and the art stays cached across code-only updates.
+        manualChunks(id) {
+          if (id.includes('/src/assets/figure-') || id.includes('/src/assets/train') || id.includes('/src/assets/bus')) return 'sprites';
+          if (id.includes('/src/assets/')) return 'paintings';
+        },
+      },
+    },
   },
 });

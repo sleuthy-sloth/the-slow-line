@@ -7,7 +7,7 @@ import { DECOR, DECOR_BY_ID } from '../sim/content/decor';
 import { SHOPS } from '../sim/content/shops';
 import { ZONE_BY_ID } from '../sim/content/zones';
 import { CHARACTER_BY_ID, CHARACTERS } from '../sim/content/characters';
-import { STAMPS } from '../sim/content/stamps';
+import { STAMPS, VILLAGE_STAMP_IDS } from '../sim/content/stamps';
 import { POSTCARDS } from '../sim/content/postcards';
 import { EVENT_BY_ID } from '../sim/content/events';
 import { TRADE_META } from '../sim/content/trades';
@@ -476,10 +476,17 @@ export function VillageOverlay({ state, send }: { state: GameState; send: (a: Ac
           })}
         </div>
 
-        {save.villageChanges.length > 0 && (
+        {(save.villageChanges.length > 0 || save.villageRevealed.length > 0) && (
           <div className="village-event">
             <Tag tone="gold">Small changes</Tag>
             <ul className="village-changes">
+              {STAMPS.filter(
+                (s) =>
+                  VILLAGE_STAMP_IDS.includes(s.id) &&
+                  save.villageRevealed.includes(s.id)
+              ).map((s) => (
+                <li key={s.id}>{s.villageChange}</li>
+              ))}
               {save.villageChanges.map((change, i) => (
                 <li key={i}>{change}</li>
               ))}
@@ -599,6 +606,9 @@ export function BookOverlay({ state, send }: { state: GameState; send: (a: Actio
                     <div>
                       <div className="workshop-card-head">{got ? s.name : '— — —'}</div>
                       <p className="workshop-blurb">{got ? s.blurb : 'Still to come.'}</p>
+                      {got && save.villageRevealed.includes(s.id) && (
+                        <p className="letter-change">{s.villageChange}</p>
+                      )}
                     </div>
                   </div>
                 </Paper>

@@ -6,7 +6,7 @@ import { dailyUpkeep, dailyRent } from './ledger';
 import { DECOR_BY_ID } from './content/decor';
 import { SHOP_BY_ID } from './content/shops';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 const KEY = 'the-slow-line/save/v1';
 
 export function newGame(seed = Date.now()): Save {
@@ -28,6 +28,7 @@ export function newGame(seed = Date.now()): Save {
     beats: [],
     requests: {},
     villageChanges: [],
+    villageRevealed: [],
     saves: null,
     muted: false,
     tutorialDone: false,
@@ -59,7 +60,10 @@ export function loadGame(): Save | null {
 /**
  * Bring an older save forward. v1 predates story-chain requests
  * (roadmap #3): chains simply start from wherever the run has reached —
- * letters arrive on the next morning their gates allow.
+ * letters arrive on the next morning their gates allow. v2 predates
+ * the village reviving with stamps (roadmap #6): stamps already earned
+ * count as revealed, so an old run's lane is simply as lit as its
+ * stamps say, with no backlog of morning news.
  */
 export function migrateSave(parsed: Save): Save | null {
   if (parsed.version > SAVE_VERSION) return null;
@@ -68,6 +72,7 @@ export function migrateSave(parsed: Save): Save | null {
     version: SAVE_VERSION,
     requests: parsed.requests ?? {},
     villageChanges: parsed.villageChanges ?? [],
+    villageRevealed: parsed.villageRevealed ?? [...(parsed.stamps ?? [])],
   };
   return save;
 }

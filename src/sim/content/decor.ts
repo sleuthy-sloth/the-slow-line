@@ -138,3 +138,17 @@ export const RESTORE_TRACK: { id: string; day: number; label: string }[] = [
   { id: 'painted-sign', day: 7, label: 'Repaint the nameboard' },
   { id: 'restored-signal', day: 9, label: 'Restore the signal' },
 ];
+/**
+ * The restores that visibly change the platform painting. Owning six
+ * of the seven brings the restored painting fully in — and earns the
+ * Under Cover stamp.
+ */
+export const VISIBLE_RESTORES: string[] = [
+  'bench-restored',
+  'hanging-baskets',
+  'station-clock',
+  'painted-sign',
+  'notice-board',
+  'bunting',
+  'restored-signal',
+];

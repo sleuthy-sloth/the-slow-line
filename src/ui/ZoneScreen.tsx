@@ -5,7 +5,8 @@ import { RULES, shelfCount, sellChance } from '../sim/rules';
 import { ZONE_BY_ID } from '../sim/content/zones';
 import { WEATHER } from '../sim/content/weather';
 import { RIBBON_ORDER, TRADE_META } from '../sim/content/trades';
-import { STAMP_BY_ID } from '../sim/content/stamps';
+import { STAMP_BY_ID, villageFraction } from '../sim/content/stamps';
+import { VISIBLE_RESTORES } from '../sim/content/decor';
 import { Stage } from '../art/Stage';
 import { ArtDefs, PaperOverlay } from '../art/defs';
 import { PaintedBackdrop } from '../art/PaintedScene';
@@ -109,14 +110,12 @@ export function ZoneScreen({
   };
   // The platform painting revives as the visible restores come back:
   // bench, baskets, clock, nameboard, notice board, bunting, signal.
-  const visibleRestores = [
-    'bench-restored', 'hanging-baskets', 'station-clock', 'painted-sign',
-    'notice-board', 'bunting', 'restored-signal',
-  ];
   const restoreFraction = Math.min(
     1,
-    visibleRestores.filter((id) => save.decor.includes(id)).length / 6
+    VISIBLE_RESTORES.filter((id) => save.decor.includes(id)).length / 6
   );
+  // The village beyond the platform revives one step per stamp earned.
+  const village = villageFraction(save.stamps);
 
   const done = active.length === 0 && day.trainIndex >= day.trains;
   const noMorePassengers = active.length === 0;
@@ -195,6 +194,7 @@ export function ZoneScreen({
             zone={zone.id as 'platform' | 'waiting-room' | 'goods-yard'}
             weather={day.weather}
             restoreFraction={restoreFraction}
+            villageFraction={village}
             bookstallOpen={!!save.shops['bert-bookstall']}
             bakeryOpen={!!save.shops['priya-bakery']}
             stoveLit={restore.stove}
